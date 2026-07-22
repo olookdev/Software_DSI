@@ -424,6 +424,19 @@ def hapus_harga(request, id):
     return redirect('daftar_harga')
 
 # =====================harga jual=====================
+def generate_kode_produk():
+    # Membuat format kode prefix berdasarkan tahun dan bulan, contoh: PRD-2607-
+    prefix = "PRD-" + datetime.now().strftime("%y%m") + "-"
+    nomor = 1
+    while True:
+        # Format angka 4 digit, misal: 0001, 0002, dst.
+        kode_terbentuk = prefix + f"{nomor:04d}"
+        
+        # Cek apakah kode ini sudah ada di database
+        if not HargaJual.objects.filter(kode_produk=kode_terbentuk).exists():
+            return kode_terbentuk
+        nomor += 1
+
 def daftar_harga_jual(request):
     if request.method == "POST":
         if 'nama_produk' in request.POST:
@@ -436,7 +449,12 @@ def daftar_harga_jual(request):
             print("DEBUG: BAHAN TERPILIH:", id_bahan_terpilih)
 
             if v_nama_produk and id_bahan_terpilih:
+                # 1. Generate kode produk otomatis yang dijamin unik dan lanjut ke angka berikutnya
+                kode_otomatis = generate_kode_produk()
+
+                # 2. Simpan dengan menyertakan kode_produk
                 produk_baru = HargaJual.objects.create(
+                    kode_produk=kode_otomatis, # <-- Ditambahkan di sini
                     nama_produk=v_nama_produk,
                     biaya_tenaga_kerja=v_tenaga,
                     biaya_listrik=v_listrik,
@@ -449,9 +467,8 @@ def daftar_harga_jual(request):
                     
                     if item_id.startswith('jual_'):
                         id_asli = item_id.replace('jual_', '')
-                        # Gunakan cara ini agar kolom terisi secara eksplisit
                         jual_bahan = HargaJualBahan(harga_jual=produk_baru)
-                        jual_bahan.produk_jadi_terpilih_id = int(id_asli) # Pastikan nama kolom ini benar sesuai database
+                        jual_bahan.produk_jadi_terpilih_id = int(id_asli)
                         jual_bahan.barang = None
                         jual_bahan.harga_stok_terpilih = None
                         jual_bahan.save()
