@@ -161,13 +161,14 @@
                         <div class="col-sm-8">
                             <select name="barang" id="add-select-barang" class="form-select border-dark" onchange="updateDataBarang()" required>
                                 <option value="">-- Pilih Barang --</option>
-                                {% for b in barang_data %}
+                                <!-- Ubah dari barang_data menjadi semua_barang -->
+                                {% for b in semua_barang %}
                                     <option 
                                         value="{{ b.id }}"
                                         data-kode="{{ b.kode_barang }}"
-                                        data-jenis="{{ b.jenis.nama|default:'-' }}"
+                                        data-jenis="{% if b.jenis %}{{ b.jenis.nama }}{% else %}-{% endif %}"
                                         data-ukuran="{{ b.ukuran|default:'-' }}"
-                                        data-satuan="{{ b.satuan|escapejs }}">
+                                        data-satuan="{{ b.satuan|default:'-' }}">
                                         {{ b.kode_barang }} - {{ b.nama_barang }}
                                     </option>
                                 {% endfor %}
