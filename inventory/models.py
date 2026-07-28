@@ -459,6 +459,7 @@ class Pengiriman(models.Model):
         OrderUtama, on_delete=models.CASCADE, related_name="pengiriman"
     )
     alamat = models.TextField()
+    google_place_id = models.CharField(max_length=255, blank=True, null=True)
     latitude = models.DecimalField(
         max_digits=10, decimal_places=7, null=True, blank=True
     )

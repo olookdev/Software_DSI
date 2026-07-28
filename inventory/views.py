@@ -6,6 +6,7 @@ from django.contrib import messages
 from django.db.models import Q, Max, Sum
 from django.http import JsonResponse
 from django.conf import settings
+from .services.google_matrix import get_distance_matrix
 from .models import (
     Suplier,
     Customer,
@@ -29,7 +30,7 @@ from .models import (
 from django.db import transaction
 from django.utils import timezone
 from decimal import Decimal
-import json
+import json, requests
 from decimal import Decimal
 from datetime import datetime
 
@@ -1671,6 +1672,7 @@ def pengiriman(request, order_id):
                     pengiriman_obj = Pengiriman.objects.create(
                         order=order,
                         alamat=kirim.get("alamat"),
+                        google_place_id=kirim.get("place_id"),
                         latitude=kirim.get("lat"),
                         longitude=kirim.get("lng"),
                         penerima=kirim.get("penerima"),
@@ -1694,7 +1696,7 @@ def pengiriman(request, order_id):
                 request, f"Terjadi kesalahan saat menyimpan pengiriman: {str(e)}"
             )
 
-        return redirect("pengiriman", order_id=order_id)
+        return redirect("optimasi_rute", order_id=order_id)
 
     items = order.items.all().order_by("kode_item")
     sisa_qty_map = order.sisa_qty_per_item()
@@ -1709,3 +1711,27 @@ def pengiriman(request, order_id):
         "google_maps_api_key": settings.GOOGLE_MAPS_API_KEY,
     }
     return render(request, "inventory/pengiriman.html", context)
+
+
+@login_required(login_url="login")
+def optimasi_rute(request, order_id):
+    order = get_object_or_404(OrderUtama, id=order_id)
+    pengiriman_list = list(order.pengiriman.all().order_by("id"))
+
+    if len(pengiriman_list) < 2:
+        messages.error(request, "Minimal butuh 2 titik pengiriman untuk optimasi rute")
+        return redirect("pengiriman", order_id=order_id)
+
+    try:
+        distance_matrix, duration_matrix = get_distance_matrix(pengiriman_list)
+    except requests.exceptions.RequestException as e:
+        messages.error(
+            request, f"Gagal mengambil data dari Google Routes API: {str(e)}"
+        )
+    return JsonResponse(
+        {
+            "pengiriman_ids": [pengiriman.id for pengiriman in pengiriman_list],
+            "distance_matrix": distance_matrix,
+            "duration_matrix": duration_matrix,
+        }
+    )

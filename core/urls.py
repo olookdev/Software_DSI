@@ -44,6 +44,7 @@ from inventory.views import (
     faktur_order,
     faktur_lunas,
     pengiriman,
+    optimasi_rute,
 )
 
 urlpatterns = [
@@ -117,4 +118,9 @@ urlpatterns = [
     path("order/spk/<int:order_id>/", detail_spk, name="detail_spk"),
     # pengiriman
     path("order/pengiriman/<int:order_id>", pengiriman, name="pengiriman"),
+    path(
+        "order/pengiriman/<int:order_id>/optimasi-rute",
+        optimasi_rute,
+        name="optimasi_rute",
+    ),
 ]

@@ -88,6 +88,7 @@
                             <input type="hidden" id="input-alamat" name="alamat" required>
                             <input type="hidden" id="input-lat" name="lat">
                             <input type="hidden" id="input-lng" name="lng">
+                            <input type="hidden" id="input-place-id" name="place_id">
                         </div>
                     </div>
 
@@ -214,6 +215,47 @@
         box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.15);
     }
 
+    .custom-marker-label {
+        position: relative;
+        width: 32px;
+        height: 40px;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        cursor: pointer;
+        transform-origin: bottom center;
+        transition: transform 0.15s ease-out;
+    }
+
+    .custom-marker-label:hover {
+        transform: scale(1.15) translateY(-2px);
+        z-index: 10;
+    }
+
+    .custom-marker-label::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 50%;
+        width: 30px;
+        height: 30px;
+        background: linear-gradient(135deg, #ff5f6d, #dc3545);
+        border: 2.5px solid #ffffff;
+        border-radius: 50% 50% 50% 0;
+        transform: translateX(-50%) rotate(-45deg);
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    .custom-marker-label .marker-number {
+        position: relative;
+        top: 5px;
+        color: white;
+        font-weight: 700;
+        font-size: 13px;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        z-index: 1;
+    }
+
     @media (max-width: 575.98px) {
         .map-container {
             height: auto !important;
@@ -319,17 +361,20 @@
             mapInstance = new Map(document.getElementById('map-canvas'), {
                 center: DEFAULT_CENTER,
                 zoom: 12,
+                mapId: "DEMO_MAP_ID"
             });
         }
         initMap();
 
         // Menggambar ulang seluruh pin di peta berdasarkan allSplitDeliveries saat ini.
         // Dipanggil setiap kali daftar berubah (tambah atau batal), jadi otomatis sinkron.
-        function renderMapMarkers() {
-            deliveryMarkers.forEach(marker => marker.setMap(null));
+        async function renderMapMarkers() {
+            deliveryMarkers.forEach(marker => marker.map = null);
             deliveryMarkers = [];
 
             if (!mapInstance) return;
+
+            const { AdvancedMarkerElement } = await google.maps.importLibrary("marker");
 
             const bounds = new google.maps.LatLngBounds();
             let adaTitik = false;
@@ -337,11 +382,21 @@
             allSplitDeliveries.forEach((delivery, index) => {
                 if (delivery.lat && delivery.lng) {
                     const posisi = { lat: delivery.lat, lng: delivery.lng };
-                    const marker = new google.maps.Marker({
+
+                    const labelDiv = document.createElement('div');
+                    labelDiv.className = 'custom-marker-label';
+                    labelDiv.title = delivery.alamat;
+
+                    const numberSpan = document.createElement('span');
+                    numberSpan.className = 'marker-number';
+                    numberSpan.textContent = String(index + 1);
+                    labelDiv.appendChild(numberSpan);
+
+                    const marker = new AdvancedMarkerElement({
                         position: posisi,
                         map: mapInstance,
-                        label: String(index + 1),
                         title: delivery.alamat,
+                        content: labelDiv,
                     });
                     deliveryMarkers.push(marker);
                     bounds.extend(posisi);
@@ -351,7 +406,6 @@
 
             if (adaTitik) {
                 mapInstance.fitBounds(bounds);
-                // biar tidak zoom terlalu dekat kalau cuma 1 pin
                 google.maps.event.addListenerOnce(mapInstance, 'bounds_changed', function () {
                     if (mapInstance.getZoom() > 16) mapInstance.setZoom(16);
                 });
@@ -377,11 +431,12 @@
 
             placeAutocomplete.addEventListener("gmp-select", async ({ placePrediction }) => {
                 const place = placePrediction.toPlace();
-                await place.fetchFields({ fields: ["displayName", "formattedAddress", "location"] });
+                await place.fetchFields({ fields: ["id","displayName", "formattedAddress", "location"] });
 
                 document.getElementById("input-alamat").value = place.formattedAddress;
                 document.getElementById("input-lat").value = place.location.lat();
                 document.getElementById("input-lng").value = place.location.lng();
+                document.getElementById("input-place-id").value = place.id;
             });
         }
 
@@ -395,6 +450,7 @@
             document.getElementById('input-alamat').value = '';
             document.getElementById('input-lat').value = '';
             document.getElementById('input-lng').value = '';
+            document.getElementById('input-place-id').value = "";
             initAutocomplete();
         }
 
@@ -455,6 +511,7 @@
             const alamat = document.getElementById('input-alamat').value.trim();
             const penerima = document.getElementById('input-penerima').value.trim();
             const noHp = document.getElementById('input-no-hp').value.trim();
+            const placeId = document.getElementById('input-place-id').value;
 
             if (!alamat || !penerima || !noHp) {
                 alert('Mohon lengkapi Alamat, Penerima, dan No HP.');
@@ -506,6 +563,7 @@
                 alamat, penerima, no_hp: noHp, items: selectedItems,
                 lat: isNaN(lat) ? null : lat,
                 lng: isNaN(lng) ? null : lng,
+                place_id: placeId || null
             };
             allSplitDeliveries.push(currentDelivery);
 
