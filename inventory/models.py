@@ -455,6 +455,10 @@ class StokOpname(models.Model):
 
 
 class Pengiriman(models.Model):
+    class StatusOptimasiRute(models.TextChoices):
+        BELUM = "belum", "Belum Dioptimasi"
+        SUDAH = "sudah", "Sudah Dioptimasi"
+
     order = models.ForeignKey(
         OrderUtama, on_delete=models.CASCADE, related_name="pengiriman"
     )
@@ -470,6 +474,11 @@ class Pengiriman(models.Model):
     no_hp = models.CharField(max_length=20)
     tanggal_kirim = models.DateTimeField(default=timezone.now)
     keterangan = models.TextField(blank=True, null=True)
+    status_optimasi_rute = models.CharField(
+        max_length=5,
+        choices=StatusOptimasiRute.choices,
+        default=StatusOptimasiRute.BELUM,
+    )
 
     def __str__(self):
         return f"Pengiriman {self.order.no_order} - {self.tanggal_kirim.strftime('%d-%m-%Y')}"

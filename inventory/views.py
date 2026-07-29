@@ -6,7 +6,8 @@ from django.contrib import messages
 from django.db.models import Q, Max, Sum
 from django.http import JsonResponse
 from django.conf import settings
-from .services.google_matrix import get_distance_matrix
+from .services.google_matrix import get_distance_matrix_with_percetakan
+from .services.genetic_algorithm import genetic_algorithm
 from .models import (
     Suplier,
     Customer,
@@ -1716,22 +1717,70 @@ def pengiriman(request, order_id):
 @login_required(login_url="login")
 def optimasi_rute(request, order_id):
     order = get_object_or_404(OrderUtama, id=order_id)
-    pengiriman_list = list(order.pengiriman.all().order_by("id"))
+    pengiriman_list = list(
+        order.pengiriman.filter(status_optimasi_rute="belum").order_by("id")
+    )
 
     if len(pengiriman_list) < 2:
         messages.error(request, "Minimal butuh 2 titik pengiriman untuk optimasi rute")
         return redirect("pengiriman", order_id=order_id)
 
     try:
-        distance_matrix, duration_matrix = get_distance_matrix(pengiriman_list)
+        distance_matrix, full_points = get_distance_matrix_with_percetakan(
+            pengiriman_list
+        )
     except requests.exceptions.RequestException as e:
         messages.error(
             request, f"Gagal mengambil data dari Google Routes API: {str(e)}"
         )
+        return redirect("pengiriman", order_id=order_id)
+
+    best_route, best_distance = genetic_algorithm(
+        distance_matrix, percetakan_index=0, pop_size=150, generations=500
+    )
+
+    ids_diproses = [pengiriman.id for pengiriman in pengiriman_list]
+    Pengiriman.objects.filter(id__in=ids_diproses).update(status_optimasi_rute="sudah")
+
+    pengiriman_optimal_obj_list = [full_points[route] for route in best_route]
+
+    rute_optimal_payload = []
+
+    for pengiriman_obj in pengiriman_optimal_obj_list:
+        detail_items = []
+        for detail in pengiriman_obj.detail_items.all():
+            detail_items.append(
+                {
+                    "kode_item": detail.order_detail.kode_item,
+                    "nama_item": detail.order_detail.nama_item,
+                    "panjang": detail.order_detail.panjang,
+                    "lebar": detail.order_detail.lebar,
+                    "harga_jual": detail.order_detail.harga_jual,
+                    "qty_kirim": detail.qty_kirim,
+                }
+            )
+
+        rute_optimal_payload.append(
+            {
+                "pengiriman_id": pengiriman_obj.id,
+                "no_order": order.no_order,
+                "penerima": pengiriman_obj.penerima,
+                "no_hp": pengiriman_obj.no_hp,
+                "google_place_id": pengiriman_obj.google_place_id,
+                "alamat": pengiriman_obj.alamat,
+                "latitude": pengiriman_obj.latitude,
+                "longitude": pengiriman_obj.longitude,
+                "tanggal_kirim": pengiriman_obj.tanggal_kirim.strftime(
+                    "%Y-%m-%d %H:%M:%S"
+                ),
+                "items": detail_items,
+            }
+        )
+
     return JsonResponse(
         {
-            "pengiriman_ids": [pengiriman.id for pengiriman in pengiriman_list],
-            "distance_matrix": distance_matrix,
-            "duration_matrix": duration_matrix,
+            "rute_optimal": rute_optimal_payload,
+            "total_jarak_meter": best_distance,
+            "total_jarak_km": round(best_distance / 1000, 2),
         }
     )

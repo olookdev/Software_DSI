@@ -5,6 +5,13 @@ ROUTES_MATRIX_URL = "https://routes.googleapis.com/distanceMatrix/v2:computeRout
 BLOCK_SIZE = 25
 
 
+class Percetakan:
+    def __init__(self):
+        self.google_place_id = getattr(settings, "PERCETAKAN_PLACE_ID", None)
+        self.latitude = settings.PERCETAKAN_LATITUDE
+        self.longitude = settings.PERCETAKAN_LONGITUDE
+
+
 def _build_waypoint(pengiriman):
     if pengiriman.google_place_id:
         return {"waypoint": {"placeId": pengiriman.google_place_id}}
@@ -25,12 +32,11 @@ def _chunked(lst, size):
         yield lst[i : i + size]
 
 
-def get_distance_matrix(pengiriman_list):
-    n = len(pengiriman_list)
+def _get_distance_matrix(full_points):
+    n = len(full_points)
     distance_matrix = [[0] * n for _ in range(n)]
-    duration_matrix = [[0] * n for _ in range(n)]
 
-    waypoints = [_build_waypoint(pengiriman) for pengiriman in pengiriman_list]
+    waypoints = [_build_waypoint(point) for point in full_points]
     indexed = list(enumerate(waypoints))
 
     headers = {
@@ -69,9 +75,12 @@ def get_distance_matrix(pengiriman_list):
                 di = dest_indices[element["destinationIndex"]]
 
                 distance_matrix[oi][di] = element.get("distanceMeters", 0)
-                duration_str = element.get("duration", "0s")
-                duration_matrix[oi][di] = (
-                    int(duration_str.rstrip("s")) if duration_str else 0
-                )
 
-    return distance_matrix, duration_matrix
+    return distance_matrix
+
+
+def get_distance_matrix_with_percetakan(pengiriman_list):
+    percetakan = Percetakan()
+    full_points = [percetakan] + list(pengiriman_list)
+    distance_matrix = _get_distance_matrix(full_points)
+    return distance_matrix, full_points
