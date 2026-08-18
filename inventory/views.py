@@ -1672,6 +1672,7 @@ def pengiriman(request, order_id):
                 for kirim in daftar_pengiriman:
                     pengiriman_obj = Pengiriman.objects.create(
                         order=order,
+                        nama_tempat=kirim.get("nama_tempat"),
                         alamat=kirim.get("alamat"),
                         google_place_id=kirim.get("place_id"),
                         latitude=kirim.get("lat"),
@@ -1719,6 +1720,7 @@ def pengiriman(request, order_id):
 @login_required(login_url="login")
 def optimasi_rute(request, order_id):
     order = get_object_or_404(OrderUtama, id=order_id)
+
     pengiriman_list = list(
         order.pengiriman.filter(status_optimasi_rute="belum").order_by("id")
     )
@@ -1737,53 +1739,120 @@ def optimasi_rute(request, order_id):
         )
         return redirect("pengiriman", order_id=order_id)
 
+    # =====================================================
+    # 1. HITUNG JARAK RUTE MANUAL
+    # =====================================================
+
+    # full_points:
+    # index 0 = Percetakan
+    # index 1 = Pengiriman pertama
+    # index 2 = Pengiriman kedua
+    # dst.
+
+    manual_route_indexes = list(range(1, len(full_points)))
+
+    manual_distance = distance_matrix[0][manual_route_indexes[0]]
+
+    for i in range(len(manual_route_indexes) - 1):
+        current_index = manual_route_indexes[i]
+        next_index = manual_route_indexes[i + 1]
+
+        manual_distance += distance_matrix[current_index][next_index]
+
+    # =====================================================
+    # 2. JALANKAN GENETIC ALGORITHM
+    # =====================================================
+
     best_route, best_distance = genetic_algorithm(
         distance_matrix, percetakan_index=0, pop_size=150, generations=500
     )
 
-    ids_diproses = [pengiriman.id for pengiriman in pengiriman_list]
-    Pengiriman.objects.filter(id__in=ids_diproses).update(status_optimasi_rute="sudah")
+    # =====================================================
+    # 3. UBAH HASIL GA MENJADI OBJECT PENGIRIMAN
+    # =====================================================
 
     pengiriman_optimal_obj_list = [full_points[route] for route in best_route]
 
-    rute_optimal_payload = []
+    # =====================================================
+    # 4. DATA RUTE MANUAL
+    # =====================================================
 
-    for pengiriman_obj in pengiriman_optimal_obj_list:
-        detail_items = []
-        for detail in pengiriman_obj.detail_items.all():
-            detail_items.append(
-                {
-                    "kode_item": detail.order_detail.kode_item,
-                    "nama_item": detail.order_detail.nama_item,
-                    "panjang": detail.order_detail.panjang,
-                    "lebar": detail.order_detail.lebar,
-                    "harga_jual": detail.order_detail.harga_jual,
-                    "qty_kirim": detail.qty_kirim,
-                }
-            )
+    manual_route_obj_list = pengiriman_list
 
-        rute_optimal_payload.append(
+    # =====================================================
+    # 5. SERIALIZE RUTE MANUAL
+    # =====================================================
+
+    manual_route_payload = []
+
+    for pengiriman_obj in manual_route_obj_list:
+
+        manual_route_payload.append(
             {
                 "pengiriman_id": pengiriman_obj.id,
-                "no_order": order.no_order,
                 "penerima": pengiriman_obj.penerima,
                 "no_hp": pengiriman_obj.no_hp,
                 "google_place_id": pengiriman_obj.google_place_id,
+                "nama_tempat": pengiriman_obj.nama_tempat,
                 "alamat": pengiriman_obj.alamat,
-                "latitude": pengiriman_obj.latitude,
-                "longitude": pengiriman_obj.longitude,
-                "tanggal_kirim": pengiriman_obj.tanggal_kirim.strftime(
-                    "%Y-%m-%d %H:%M:%S"
-                ),
-                "items": detail_items,
+                "latitude": float(pengiriman_obj.latitude),
+                "longitude": float(pengiriman_obj.longitude),
             }
         )
 
-    return JsonResponse(
-        {
-            "rute_optimal": rute_optimal_payload,
-            "total_jarak_meter": best_distance,
-            "total_jarak_km": round(best_distance / 1000, 2),
-            "distance_matrix": distance_matrix,
-        }
-    )
+    # =====================================================
+    # 6. SERIALIZE RUTE HASIL GA
+    # =====================================================
+
+    optimal_route_payload = []
+
+    for pengiriman_obj in pengiriman_optimal_obj_list:
+
+        optimal_route_payload.append(
+            {
+                "pengiriman_id": pengiriman_obj.id,
+                "penerima": pengiriman_obj.penerima,
+                "no_hp": pengiriman_obj.no_hp,
+                "google_place_id": pengiriman_obj.google_place_id,
+                "nama_tempat": pengiriman_obj.nama_tempat,
+                "alamat": pengiriman_obj.alamat,
+                "latitude": float(pengiriman_obj.latitude),
+                "longitude": float(pengiriman_obj.longitude),
+            }
+        )
+
+    # =====================================================
+    # 7. HITUNG PENGHEMATAN
+    # =====================================================
+
+    saving_distance = manual_distance - best_distance
+
+    # =====================================================
+    # 8. UPDATE STATUS
+    # =====================================================
+
+    ids_diproses = [pengiriman.id for pengiriman in pengiriman_list]
+
+    Pengiriman.objects.filter(id__in=ids_diproses).update(status_optimasi_rute="sudah")
+
+    # =====================================================
+    # 9. RENDER HALAMAN
+    # =====================================================
+
+    context = {
+        "order": order,
+        "manual_route_json": json.dumps(manual_route_payload),
+        "optimal_route_json": json.dumps(optimal_route_payload),
+        "manual_distance": manual_distance,
+        "optimal_distance": best_distance,
+        "saving_distance": saving_distance,
+        "manual_distance_km": round(manual_distance / 1000, 2),
+        "optimal_distance_km": round(best_distance / 1000, 2),
+        "saving_distance_km": round(saving_distance / 1000, 2),
+        "google_maps_api_key": settings.GOOGLE_MAPS_API_KEY,
+        "percetakan_lat": repr(float(settings.PERCETAKAN_LATITUDE)),
+        "percetakan_lng": repr(float(settings.PERCETAKAN_LONGITUDE)),
+        "percetakan_google_place_id": settings.PERCETAKAN_PLACE_ID,
+    }
+
+    return render(request, "inventory/optimasi_rute.html", context)

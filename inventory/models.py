@@ -462,6 +462,7 @@ class Pengiriman(models.Model):
     order = models.ForeignKey(
         OrderUtama, on_delete=models.CASCADE, related_name="pengiriman"
     )
+    nama_tempat = models.CharField(blank=True, null=True, max_length=255)
     alamat = models.TextField()
     google_place_id = models.CharField(max_length=255, blank=True, null=True)
     latitude = models.DecimalField(

@@ -101,6 +101,7 @@
                     <div class="row g-3 align-items-center mb-3">
                         <div id="autocomplete-container" class="col-12 col-md-8 d-flex align-items-center gap-2">
                             <span class="text-dark fw-medium text-nowrap">Alamat :</span>
+                            <input type="hidden" id="input-nama-tempat" name="nama_tempat">
                             <input type="hidden" id="input-alamat" name="alamat" required>
                             <input type="hidden" id="input-lat" name="lat">
                             <input type="hidden" id="input-lng" name="lng">
@@ -509,6 +510,7 @@
                 const place = placePrediction.toPlace();
                 await place.fetchFields({ fields: ["id","displayName", "formattedAddress", "location"] });
 
+                document.getElementById("input-nama-tempat").value = place.displayName || "";
                 document.getElementById("input-alamat").value = place.formattedAddress;
                 document.getElementById("input-lat").value = place.location.lat();
                 document.getElementById("input-lng").value = place.location.lng();
@@ -524,6 +526,7 @@
                 currentAutocompleteEl.parentNode.removeChild(currentAutocompleteEl);
             }
             document.getElementById('input-alamat').value = '';
+            document.getElementById('input-nama-tempat').value = '';
             document.getElementById('input-lat').value = '';
             document.getElementById('input-lng').value = '';
             document.getElementById('input-place-id').value = "";
@@ -650,10 +653,12 @@
             });
 
             // 2. Simpan ke data state array
+            const namaTempat = document.getElementById('input-nama-tempat').value.trim();
             const lat = parseFloat(document.getElementById('input-lat').value);
             const lng = parseFloat(document.getElementById('input-lng').value);
             const currentDelivery = {
                 alamat, penerima, no_hp: noHp, items: selectedItems,
+                nama_tempat: namaTempat || null,
                 lat: isNaN(lat) ? null : lat,
                 lng: isNaN(lng) ? null : lng,
                 place_id: placeId || null
@@ -726,7 +731,12 @@
                 div.className = 'd-flex flex-column w-100 border rounded-4 p-3 shadow-sm bg-white split-card';
                 div.innerHTML = `
                 <div class="mb-2 small">
-                    <div class="mb-1"><strong>Alamat :</strong> <span class="text-muted">${bersihkanAlamatTampilan(delivery.alamat)}</span></div>
+                    <div class="mb-1">
+                        <strong>Alamat :</strong>
+                        <span class="text-muted">
+                            ${delivery.nama_tempat ? `<strong class="text-dark">${delivery.nama_tempat}</strong> — ` : ''}${bersihkanAlamatTampilan(delivery.alamat)}
+                        </span>
+                    </div>
                     <div><strong>Penerima :</strong> <span class="text-muted text-capitalize">${delivery.penerima}</span></div>
                     <div><strong>No HP :</strong> <span class="text-muted">${delivery.no_hp}</span></div>
                 </div>

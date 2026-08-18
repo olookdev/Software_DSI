@@ -1,213 +1,849 @@
 {% extends 'inventory/base.html' %}
 
-{% block page_title %}Optimasi Rute{% endblock page_title %}
+{% block page_title %}
+Optimasi Rute
+{% endblock page_title %}
 
 {% block content %}
-<div class="container-fluid py-3">
 
-    <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
-        <div class="card-body p-4">
-            <div class="row text-center text-md-start g-3 mb-4">
-                <div class="col-md-6">
-                    <span class="text-muted d-block small mb-1">No Order</span>
-                    <strong class="fs-5 text-dark">{{ order.no_order }}</strong>
-                </div>
-                <div class="col-md-6 border-md-start">
-                    <span class="text-muted d-block small mb-1">Total Jarak Rute</span>
-                    <strong class="fs-5 text-dark">{{ total_jarak_km }} km</strong>
-                </div>
-            </div>
+<div class="container-fluid py-4">
 
-            <div class="row justify-content-center">
-                <div class="col-12 text-center">
-                    <div class="map-container rounded-4 overflow-hidden border shadow-sm d-inline-block w-100"
-                        style="height: 500px; max-width: 900px;">
-                        <div id="map-canvas" style="width: 100%; height: 100%;"></div>
+    <!-- ================= HEADER ================= -->
+    <div class="mb-4">
+        <h4 class="fw-bold mb-1">
+            Optimasi Rute Pengiriman
+        </h4>
+
+        <p class="text-muted mb-0">
+            Perbandingan urutan rute manual dengan hasil optimasi Algoritma Genetika
+            untuk order {{ order.no_order }}.
+        </p>
+    </div>
+
+
+    <!-- ================= RINGKASAN ================= -->
+    <div class="row g-3 mb-4">
+
+        <!-- Jarak Manual -->
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body p-4">
+
+                    <span class="text-muted small">
+                        Total Jarak Manual
+                    </span>
+
+                    <div class="fs-3 fw-bold mt-1">
+                        {{ manual_distance_km }} km
                     </div>
+
                 </div>
             </div>
         </div>
+
+
+        <!-- Jarak GA -->
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body p-4">
+
+                    <span class="text-muted small">
+                        Total Jarak Hasil GA
+                    </span>
+
+                    <div class="fs-3 fw-bold mt-1">
+                        {{ optimal_distance_km }} km
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+
+        <!-- Penghematan -->
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body p-4">
+
+                    <span class="text-muted small">
+                        Penghematan Jarak
+                    </span>
+
+                    <div class="fs-3 fw-bold mt-1 text-success">
+                        {{ saving_distance|floatformat:0 }} meter
+                    </div>
+                    
+                    <small class="text-muted">
+                        {{ saving_distance_km }} km lebih pendek
+                    </small>
+
+                </div>
+            </div>
+        </div>
+
     </div>
 
-    <div class="row g-3" id="daftar-urutan-container"></div>
+
+    <!-- ================= DUA PETA ================= -->
+    <div class="row g-4">
+
+        <!-- ================================================= -->
+        <!-- PETA INPUT MANUAL -->
+        <!-- ================================================= -->
+        <div class="col-12 col-xl-6">
+
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+
+                <div class="card-body p-4">
+
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+
+                        <div>
+                            <h5 class="fw-bold mb-1">
+                                Rute Input Manual
+                            </h5>
+
+                            <small class="text-muted">
+                                Urutan berdasarkan input pengiriman
+                            </small>
+                        </div>
+
+                        <span class="badge bg-secondary-subtle text-secondary rounded-pill px-3 py-2">
+                            Manual
+                        </span>
+
+                    </div>
+
+                    <div
+                        id="map-manual"
+                        class="map-container rounded-4 overflow-hidden border"
+                    ></div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- ================================================= -->
+        <!-- PETA HASIL GA -->
+        <!-- ================================================= -->
+        <div class="col-12 col-xl-6">
+
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+
+                <div class="card-body p-4">
+
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+
+                        <div>
+                            <h5 class="fw-bold mb-1">
+                                Rute Hasil Optimasi GA
+                            </h5>
+
+                            <small class="text-muted">
+                                Urutan setelah optimasi Algoritma Genetika
+                            </small>
+                        </div>
+
+                        <span class="badge bg-success-subtle text-success rounded-pill px-3 py-2">
+                            Optimasi GA
+                        </span>
+
+                    </div>
+
+                    <div
+                        id="map-optimal"
+                        class="map-container rounded-4 overflow-hidden border"
+                    ></div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- ================= URUTAN RUTE ================= -->
+    <div class="row g-4 mt-1">
+
+        <!-- MANUAL -->
+        <div class="col-12 col-xl-6">
+
+            <div class="card border-0 shadow-sm rounded-4">
+
+                <div class="card-body p-4">
+
+                    <h6 class="fw-bold mb-3">
+                        Urutan Rute Manual
+                    </h6>
+
+                    <div id="manual-route-list"></div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- GA -->
+        <div class="col-12 col-xl-6">
+
+            <div class="card border-0 shadow-sm rounded-4">
+
+                <div class="card-body p-4">
+
+                    <h6 class="fw-bold mb-3">
+                        Urutan Rute Hasil GA
+                    </h6>
+
+                    <div id="optimal-route-list"></div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- ================= ACTION ================= -->
+    <div class="text-center mt-4">
+
+        <a
+            href="{% url 'pengiriman' order.id %}"
+            class="btn btn-outline-dark px-5 py-2 rounded-pill"
+        >
+            Kembali
+        </a>
+
+    </div>
 
 </div>
 
+
 <style>
-    .custom-marker-label {
-        position: relative;
-        width: 32px;
-        height: 40px;
+
+    .map-container {
+        width: 100%;
+        height: 500px;
+    }
+
+    .route-item {
         display: flex;
-        align-items: flex-start;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 0;
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .route-item:last-child {
+        border-bottom: none;
+    }
+
+    .route-number {
+        width: 34px;
+        height: 34px;
+        min-width: 34px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
         justify-content: center;
-        transform-origin: bottom center;
-    }
-
-    .custom-marker-label::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 50%;
-        width: 30px;
-        height: 30px;
-        background: linear-gradient(135deg, #ff5f6d, #dc3545);
-        border: 2.5px solid #ffffff;
-        border-radius: 50% 50% 50% 0;
-        transform: translateX(-50%) rotate(-45deg);
-        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
-    }
-
-    .custom-marker-label .marker-number {
-        position: relative;
-        top: 5px;
+        background: #212529;
         color: white;
         font-weight: 700;
-        font-size: 13px;
-        z-index: 1;
+        font-size: 14px;
     }
 
-    .custom-marker-percetakan {
-        position: relative;
+    .route-content {
+        min-width: 0;
+    }
+
+    .route-content strong {
+        display: block;
+    }
+
+    .route-content small {
+        color: #6c757d;
+    }
+
+
+    /* Marker angka */
+
+    .route-marker {
         width: 34px;
         height: 42px;
+
+        position: relative;
+
         display: flex;
         align-items: flex-start;
         justify-content: center;
+
+        cursor: pointer;
+
+        transform-origin: bottom center;
+
+        transition: transform 0.15s ease;
     }
 
-    .custom-marker-percetakan::before {
+    .route-marker:hover {
+        transform: scale(1.15);
+        z-index: 10;
+    }
+
+    .route-marker::before {
+
         content: '';
+
         position: absolute;
+
         top: 0;
         left: 50%;
+
         width: 32px;
         height: 32px;
-        background: linear-gradient(135deg, #2c3e50, #1a252f);
-        border: 2.5px solid #ffc107;
+
+        background: #dc3545;
+
+        border: 2.5px solid white;
+
         border-radius: 50% 50% 50% 0;
-        transform: translateX(-50%) rotate(-45deg);
-        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+
+        transform:
+            translateX(-50%)
+            rotate(-45deg);
+
+        box-shadow:
+            0 3px 8px rgba(0, 0, 0, 0.3);
     }
 
-    .custom-marker-percetakan .marker-icon {
+    .route-marker-number {
+
         position: relative;
-        top: 6px;
-        color: #ffc107;
-        font-size: 14px;
+
+        top: 5px;
+
+        color: white;
+
+        font-weight: 700;
+
+        font-size: 13px;
+
         z-index: 1;
     }
 
-    .urutan-card {
-        background: #fff;
+
+    /* Marker percetakan */
+
+    .printing-marker {
+
+        width: 38px;
+        height: 44px;
+
+        position: relative;
+
+        display: flex;
+
+        align-items: flex-start;
+
+        justify-content: center;
     }
+
+    .printing-marker::before {
+
+        content: '';
+
+        position: absolute;
+
+        top: 0;
+        left: 50%;
+
+        width: 36px;
+        height: 36px;
+
+        background: #212529;
+
+        border: 3px solid #ffc107;
+
+        border-radius: 50% 50% 50% 0;
+
+        transform:
+            translateX(-50%)
+            rotate(-45deg);
+
+        box-shadow:
+            0 3px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    .printing-marker i {
+
+        position: relative;
+
+        top: 7px;
+
+        color: #ffc107;
+
+        font-size: 15px;
+
+        z-index: 1;
+    }
+
 </style>
 
-<script id="rute-optimal-data" type="application/json">{{ rute_optimal_json|safe }}</script>
 
-<script>
-    (g => { var h, a, k, p = "The Google Maps JavaScript API", c = "google", l = "importLibrary", q = "__ib__", m = document, b = window; b = b[c] || (b[c] = {}); var d = b.maps || (b.maps = {}), r = new Set, e = new URLSearchParams, u = () => h || (h = new Promise(async (f, n) => { await (a = m.createElement("script")); e.set("libraries", [...r] + ""); for (k in g) e.set(k.replace(/[A-Z]/g, t => "_" + t[0].toLowerCase()), g[k]); e.set("callback", c + ".maps." + q); a.src = `https://maps.${c}apis.com/maps/api/js?` + e; d[q] = f; a.onerror = () => h = n(Error(p + " could not load.")); a.nonce = m.querySelector("script[nonce]")?.nonce || ""; m.head.append(a) })); d[l] ? console.warn(p + " only loads once. Ignoring:", g) : d[l] = (f, ...n) => r.add(f) && u().then(() => d[l](f, ...n)) })
-        ({ key: "{{ google_maps_api_key }}", v: "weekly" });
+<!-- ================= DATA ================= -->
+
+<script id="manual-route-data" type="application/json">
+    {{ manual_route_json|safe }}
 </script>
 
+<script id="optimal-route-data" type="application/json">
+    {{ optimal_route_json|safe }}
+</script>
+
+
+<!-- ================= GOOGLE MAPS ================= -->
+
 <script>
-    document.addEventListener('DOMContentLoaded', async function () {
-        const ruteOptimal = JSON.parse(document.getElementById('rute-optimal-data').textContent);
-        const encodedPolyline = "{{ encoded_polyline|escapejs }}";
-        const daftarContainer = document.getElementById('daftar-urutan-container');
+    (g => {
+        var h, a, k, p = "The Google Maps JavaScript API",
+            c = "google",
+            l = "importLibrary",
+            q = "__ib__",
+            m = document,
+            b = window;
 
-        function bersihkanAlamatTampilan(alamat) {
-            return alamat.replace(/^[A-Z0-9]{4,7}\+[A-Z0-9]{2,3},?\s*/i, '');
-        }
+        b = b[c] || (b[c] = {});
 
-        // ============ Daftar urutan pengiriman ============
-        ruteOptimal.forEach(titik => {
-            const col = document.createElement('div');
-            col.className = 'col-12 col-md-6 col-lg-4';
+        var d = b.maps || (b.maps = {}),
+            r = new Set,
+            e = new URLSearchParams,
+            u = () => h || (h = new Promise(async (f, n) => {
 
-            if (titik.tipe === 'percetakan') {
-                col.innerHTML = `
-                    <div class="border rounded-4 p-3 shadow-sm urutan-card">
-                        <span class="badge bg-dark rounded-pill mb-2">Titik Awal</span>
-                        <div class="fw-semibold">Percetakan</div>
-                    </div>
-                `;
-            } else {
-                let itemRowsHtml = '';
-                titik.items.forEach(item => {
-                    itemRowsHtml += `<div class="small text-muted">${item.kode_item} — ${item.nama_item} (Qty: ${item.qty_kirim})</div>`;
-                });
-                col.innerHTML = `
-                    <div class="border rounded-4 p-3 shadow-sm urutan-card">
-                        <span class="badge bg-danger rounded-pill mb-2">Urutan ke-${titik.urutan}</span>
-                        <div class="fw-semibold">${titik.penerima}</div>
-                        <div class="small text-muted mb-2">${bersihkanAlamatTampilan(titik.alamat)}</div>
-                        ${itemRowsHtml}
-                    </div>
-                `;
-            }
-            daftarContainer.appendChild(col);
-        });
+                await (a = m.createElement("script"));
 
-        // ============ Peta + garis jalan manual ============
-        const { Map } = await google.maps.importLibrary("maps");
-        const { AdvancedMarkerElement } = await google.maps.importLibrary("marker");
-        const { encoding } = await google.maps.importLibrary("geometry");
+                e.set(
+                    "libraries",
+                    [...r] + ""
+                );
 
-        const mapInstance = new Map(document.getElementById('map-canvas'), {
-            center: { lat: ruteOptimal[0].latitude, lng: ruteOptimal[0].longitude },
-            zoom: 12,
-            mapId: "DEMO_MAP_ID"
-        });
+                for (k in g)
+                    e.set(
+                        k.replace(
+                            /[A-Z]/g,
+                            t => "_" + t[0].toLowerCase()
+                        ),
+                        g[k]
+                    );
 
-        const bounds = new google.maps.LatLngBounds();
+                e.set(
+                    "callback",
+                    c + ".maps." + q
+                );
 
-        // Pin bernomor sesuai urutan hasil GA
-        ruteOptimal.forEach(titik => {
-            const posisi = { lat: titik.latitude, lng: titik.longitude };
-            bounds.extend(posisi);
+                a.src =
+                    `https://maps.${c}apis.com/maps/api/js?` +
+                    e;
 
-            const labelDiv = document.createElement('div');
+                d[q] = f;
 
-            if (titik.tipe === 'percetakan') {
-                labelDiv.className = 'custom-marker-percetakan';
-                labelDiv.title = 'Percetakan (Titik Awal)';
-                const iconSpan = document.createElement('i');
-                iconSpan.className = 'bi bi-building marker-icon';
-                labelDiv.appendChild(iconSpan);
-            } else {
-                labelDiv.className = 'custom-marker-label';
-                labelDiv.title = titik.alamat;
-                const numberSpan = document.createElement('span');
-                numberSpan.className = 'marker-number';
-                numberSpan.textContent = String(titik.urutan);
-                labelDiv.appendChild(numberSpan);
-            }
+                a.onerror = () =>
+                    h = n(
+                        Error(p + " could not load.")
+                    );
+
+                a.nonce =
+                    m.querySelector("script[nonce]")?.nonce || "";
+
+                m.head.append(a);
+
+            }));
+
+        d[l]
+            ? console.warn(
+                p + " only loads once. Ignoring:",
+                g
+            )
+            : d[l] = (f, ...n) =>
+                r.add(f) &&
+                u().then(() => d[l](f, ...n));
+
+    })({
+        key: "{{ google_maps_api_key }}",
+        v: "weekly"
+    });
+</script>
+
+
+<script>
+
+    const MANUAL_ROUTE = JSON.parse(
+        document.getElementById(
+            "manual-route-data"
+        ).textContent
+    );
+
+    const OPTIMAL_ROUTE = JSON.parse(
+        document.getElementById(
+            "optimal-route-data"
+        ).textContent
+    );
+
+
+    const PERCETAKAN_LOCATION = {
+        lat: {{ percetakan_lat }},
+        lng: {{ percetakan_lng }}
+    };
+
+
+    let manualMap;
+    let optimalMap;
+
+
+    // =====================================================
+    // Membuat marker angka
+    // =====================================================
+
+    function createNumberMarker(number) {
+
+        const markerDiv =
+            document.createElement("div");
+
+        markerDiv.className =
+            "route-marker";
+
+        const numberSpan =
+            document.createElement("span");
+
+        numberSpan.className =
+            "route-marker-number";
+
+        numberSpan.textContent =
+            number;
+
+        markerDiv.appendChild(numberSpan);
+
+        return markerDiv;
+    }
+
+
+    // =====================================================
+    // Marker percetakan
+    // =====================================================
+
+    function createPrintingMarker() {
+
+        const markerDiv = document.createElement("div");
+
+        markerDiv.className = "printing-marker";
+
+        const icon = document.createElement("i");
+
+        icon.className = "bi bi-building";
+
+        markerDiv.appendChild(icon);
+
+        return markerDiv;
+    }
+
+
+    // =====================================================
+    // Membuat satu peta
+    // =====================================================
+
+    async function createRouteMap(elementId, routeData) {
+
+            const { Map } = await google.maps.importLibrary("maps");
+
+            const { AdvancedMarkerElement } = await google.maps.importLibrary("marker");
+            const { DirectionsService } = await google.maps.importLibrary("routes");
+
+            // =====================================================
+            // Buat MAP
+            // =====================================================
+
+            const map = new Map(
+                document.getElementById(elementId),
+                {
+                    center: PERCETAKAN_LOCATION,
+                    zoom: 12,
+                    mapId: "DEMO_MAP_ID",
+
+                    streetViewControl: false,
+                    mapTypeControl: false,
+                    fullscreenControl: true,
+                }
+            );
+
+
+            // =====================================================
+            // BOUNDS
+            // =====================================================
+
+            const bounds =
+                new google.maps.LatLngBounds();
+
+
+            // =====================================================
+            // MARKER PERCETAKAN
+            // =====================================================
 
             new AdvancedMarkerElement({
-                position: posisi,
-                map: mapInstance,
-                content: labelDiv,
-            });
-        });
+                map: map,
 
-        // Gambar garis jalan MANUAL: decode encoded polyline dari Google Routes API,
-        // lalu render sendiri pakai google.maps.Polyline (bukan DirectionsRenderer).
-        if (encodedPolyline) {
-            const path = encoding.decodePath(encodedPolyline);
-            new google.maps.Polyline({
-                path: path,
-                geodesic: true,
-                strokeColor: "#dc3545",
-                strokeOpacity: 0.9,
-                strokeWeight: 4,
-                map: mapInstance,
+                position: PERCETAKAN_LOCATION,
+
+                title: "Percetakan - Titik Awal",
+
+                content: createPrintingMarker()
             });
-            path.forEach(p => bounds.extend(p));
+
+
+            bounds.extend(
+                PERCETAKAN_LOCATION
+            );
+
+
+            // =====================================================
+            // MARKER PENGIRIMAN
+            // =====================================================
+
+            routeData.forEach(
+                (delivery, index) => {
+
+                    const position = {
+                        lat: Number(delivery.latitude),
+                        lng: Number(delivery.longitude)
+                    };
+
+
+                    new AdvancedMarkerElement({
+
+                        map: map,
+
+                        position: position,
+
+                        title:
+                            `${index + 1}. ${delivery.alamat}`,
+
+                        content:
+                            createNumberMarker(index + 1)
+                    });
+
+
+                    bounds.extend(position);
+                }
+            );
+
+
+            // =====================================================
+            // JIKA TIDAK ADA PENGIRIMAN
+            // =====================================================
+
+            if (routeData.length === 0) {
+
+                map.fitBounds(bounds);
+
+                return map;
+            }
+
+
+            // =====================================================
+            // ORIGIN
+            // =====================================================
+
+            const origin = {
+                lat: Number(PERCETAKAN_LOCATION.lat),
+                lng: Number(PERCETAKAN_LOCATION.lng)
+            };
+
+
+            // =====================================================
+            // DESTINATION
+            //
+            // Titik terakhir dalam urutan rute
+            // =====================================================
+
+            const lastDelivery =
+                routeData[routeData.length - 1];
+
+            const destination = {
+                lat: Number(lastDelivery.latitude),
+                lng: Number(lastDelivery.longitude)
+            };
+
+
+
+            // =====================================================
+            // HITUNG RUTE JALAN AKTUAL
+            // =====================================================
+
+            try {
+
+            const directionsService =
+                new DirectionsService();
+
+            const directionsRenderer =
+                new google.maps.DirectionsRenderer({
+                    suppressMarkers: true
+                });
+
+            directionsRenderer.setMap(map);
+
+            const waypoints =
+                routeData
+                    .slice(0, -1)
+                    .map(delivery => ({
+                        location: new google.maps.LatLng(
+                            Number(delivery.latitude),
+                            Number(delivery.longitude)
+                        ),
+                        stopover: true
+                    }));
+
+            const result =
+                await directionsService.route({
+                    origin,
+                    destination,
+                    waypoints,
+                    travelMode: google.maps.TravelMode.DRIVING
+                });
+
+            console.log(result);
+
+            directionsRenderer.setDirections(result);
+
+        } catch (error) {
+
+            console.error(
+                "Gagal menghitung rute:",
+                error
+            );
+
         }
 
-        mapInstance.fitBounds(bounds);
-    });
+
+            // =====================================================
+            // FIT BOUNDS
+            // =====================================================
+
+            map.fitBounds(bounds);
+
+
+            google.maps.event.addListenerOnce(
+                map,
+                "bounds_changed",
+                function () {
+
+                    if (map.getZoom() > 16) {
+
+                        map.setZoom(16);
+
+                    }
+
+                }
+            );
+
+
+            return map;
+        }
+
+
+    // =====================================================
+    // Render daftar rute
+    // =====================================================
+
+    function renderRouteList(
+        elementId,
+        routeData
+    ) {
+
+        const container =
+            document.getElementById(elementId);
+
+
+        container.innerHTML = "";
+
+
+        routeData.forEach(
+            (delivery, index) => {
+
+                const item =
+                    document.createElement("div");
+
+                item.className =
+                    "route-item";
+
+
+                item.innerHTML = `
+
+                    <div class="route-number">
+                        ${index + 1}
+                    </div>
+
+                    <div class="route-content">
+
+                        <strong>
+                            ${delivery.nama_tempat}
+                        </strong>
+
+                        <small>
+                            ${delivery.alamat}
+                        </small>
+
+                    </div>
+
+                `;
+
+
+                container.appendChild(item);
+
+            }
+        );
+    }
+
+
+    // =====================================================
+    // INIT
+    // =====================================================
+
+    async function initRoutePage() {
+
+        manualMap =
+            await createRouteMap(
+                "map-manual",
+                MANUAL_ROUTE
+            );
+
+
+        optimalMap =
+            await createRouteMap(
+                "map-optimal",
+                OPTIMAL_ROUTE
+            );
+
+
+        renderRouteList(
+            "manual-route-list",
+            MANUAL_ROUTE
+        );
+
+
+        renderRouteList(
+            "optimal-route-list",
+            OPTIMAL_ROUTE
+        );
+    }
+
+
+    initRoutePage();
+
 </script>
 
 {% endblock content %}
