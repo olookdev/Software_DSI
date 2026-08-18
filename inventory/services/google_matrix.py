@@ -8,8 +8,8 @@ BLOCK_SIZE = 25
 class Percetakan:
     def __init__(self):
         self.google_place_id = getattr(settings, "PERCETAKAN_PLACE_ID", None)
-        self.latitude = settings.PERCETAKAN_LATITUDE
-        self.longitude = settings.PERCETAKAN_LONGITUDE
+        self.latitude = repr(float(settings.PERCETAKAN_LATITUDE))
+        self.longitude = repr(float(settings.PERCETAKAN_LONGITUDE))
 
 
 def _build_waypoint(pengiriman):

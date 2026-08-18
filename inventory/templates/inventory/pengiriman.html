@@ -3,6 +3,22 @@
 {% block page_title %}Pengiriman{% endblock page_title %}
 
 {% block content %}
+<!-- Notifikasi -->
+<div class="toast-container position-fixed top-0 start-50 translate-middle-x p-3"
+    style="z-index: 1080; margin-top: 1rem;">
+    <div id="toast-alert" class="toast align-items-center text-white border-0 rounded-4 shadow-lg" role="alert"
+        aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body d-flex align-items-center gap-2">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <span id="toast-alert-message"></span>
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"
+                aria-label="Close"></button>
+        </div>
+    </div>
+</div>
+
 <div class="container-fluid py-3">
 
     <!-- ================= CARD 1: Info Order + Tabel Item + Peta ================= -->
@@ -256,6 +272,45 @@
         z-index: 1;
     }
 
+    .custom-marker-percetakan {
+        position: relative;
+        width: 34px;
+        height: 42px;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        cursor: pointer;
+        transform-origin: bottom center;
+        transition: transform 0.15s ease-out;
+    }
+
+    .custom-marker-percetakan:hover {
+        transform: scale(1.15) translateY(-2px);
+        z-index: 10;
+    }
+
+    .custom-marker-percetakan::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 50%;
+        width: 32px;
+        height: 32px;
+        background: linear-gradient(135deg, #2c3e50, #1a252f);
+        border: 2.5px solid #ffc107;
+        border-radius: 50% 50% 50% 0;
+        transform: translateX(-50%) rotate(-45deg);
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    .custom-marker-percetakan .marker-icon {
+        position: relative;
+        top: 6px;
+        color: #ffc107;
+        font-size: 14px;
+        z-index: 1;
+    }
+
     @media (max-width: 575.98px) {
         .map-container {
             height: auto !important;
@@ -339,6 +394,11 @@
 
         const itemsData = JSON.parse(document.getElementById('items-data').textContent);
         const sisaQtyData = JSON.parse(document.getElementById('sisa-qty-data').textContent);
+        const PERCETAKAN_LOCATION = {
+            lat: parseFloat("{{ percetakan_lat }}"),
+            lng: parseFloat("{{ percetakan_lng }}")
+        };
+
 
         // Array global untuk menyimpan state data pecahan orderan di client-side
         let allSplitDeliveries = [];
@@ -354,7 +414,8 @@
         // ============ Peta interaktif + pin per pengiriman ============
         let mapInstance = null;
         let deliveryMarkers = [];
-        const DEFAULT_CENTER = { lat: -6.2, lng: 106.816666 };
+        let percetakanMarker = null;
+        const DEFAULT_CENTER = PERCETAKAN_LOCATION;
 
         async function initMap() {
             const { Map } = await google.maps.importLibrary("maps");
@@ -363,8 +424,28 @@
                 zoom: 12,
                 mapId: "DEMO_MAP_ID"
             });
+            await renderPercetakanMarker();
         }
         initMap();
+
+        async function renderPercetakanMarker() {
+            const { AdvancedMarkerElement } = await google.maps.importLibrary("marker");
+
+            const labelDiv = document.createElement('div');
+            labelDiv.className = 'custom-marker-percetakan';
+            labelDiv.title = 'Percetakan (Titik Awal)';
+
+            const iconSpan = document.createElement('i');
+            iconSpan.className = 'bi bi-building marker-icon';
+            labelDiv.appendChild(iconSpan);
+
+            percetakanMarker = new AdvancedMarkerElement({
+                position: PERCETAKAN_LOCATION,
+                map: mapInstance,
+                title: 'Percetakan (Titik Awal)',
+                content: labelDiv,
+            });
+        }
 
         // Menggambar ulang seluruh pin di peta berdasarkan allSplitDeliveries saat ini.
         // Dipanggil setiap kali daftar berubah (tambah atau batal), jadi otomatis sinkron.
@@ -377,6 +458,7 @@
             const { AdvancedMarkerElement } = await google.maps.importLibrary("marker");
 
             const bounds = new google.maps.LatLngBounds();
+            bounds.extend(PERCETAKAN_LOCATION);
             let adaTitik = false;
 
             allSplitDeliveries.forEach((delivery, index) => {
@@ -400,19 +482,13 @@
                     });
                     deliveryMarkers.push(marker);
                     bounds.extend(posisi);
-                    adaTitik = true;
                 }
             });
 
-            if (adaTitik) {
-                mapInstance.fitBounds(bounds);
-                google.maps.event.addListenerOnce(mapInstance, 'bounds_changed', function () {
-                    if (mapInstance.getZoom() > 16) mapInstance.setZoom(16);
-                });
-            } else {
-                mapInstance.setCenter(DEFAULT_CENTER);
-                mapInstance.setZoom(12);
-            }
+            mapInstance.fitBounds(bounds);
+            google.maps.event.addListenerOnce(mapInstance, 'bounds_changed', function () {
+                if (mapInstance.getZoom() > 16) mapInstance.setZoom(16);
+            });
         }
 
         async function initAutocomplete() {
@@ -462,6 +538,15 @@
                 options += `<option value="${item.id}">${item.kode_item}</option>`;
             });
             return options;
+        }
+
+        function showAlert(message, type = 'danger') {
+            const toastEl = document.getElementById('toast-alert');
+            const toastMsg = document.getElementById('toast-alert-message');
+            toastEl.className = `toast align-items-center text-white border-0 rounded-4 shadow-lg bg-${type}`;
+            toastMsg.textContent = message;
+            const toast = bootstrap.Toast.getOrCreateInstance(toastEl, { delay: 3500 });
+            toast.show();
         }
 
         btnPengiriman.addEventListener('click', function () {
@@ -528,14 +613,22 @@
                 const namaItem = row.querySelector('.input-nama-item').value;
                 const ukuran = row.querySelector('.input-ukuran').value;
 
-                if (!id || qty <= 0) {
-                    alert('Pastikan Kode Item dipilih dan Qty lebih dari 0.');
+                if (!id) {
+                    showAlert('Mohon pilih Kode Item terlebih dahulu.', 'warning');
                     return;
                 }
 
-                // Validasi tambahan: Cek apakah qty yang diinput melebihi sisa qty di tabel atas
-                if (!validateAvailableQty(id, qty)) {
-                    alert(`Kuantitas untuk item ${namaItem} melebihi sisa sediaan di tabel atas.`);
+                if (qty <= 0) {
+                    showAlert(`Qty untuk "${namaItem}" harus lebih dari 0.`, 'warning');
+                    return;
+                }
+
+                const tersedia = getAvailableQty(id);
+                if (qty > tersedia) {
+                    showAlert(
+                        `Qty "${namaItem}" melebihi sisa stok. Diminta ${qty}, tersedia hanya ${tersedia}.`,
+                        'danger'
+                    );
                     return;
                 }
 
@@ -578,21 +671,17 @@
         });
 
         // Fungsi pembantu untuk validasi batas maksimum input kuantitas (cocokkan by data-id)
-        function validateAvailableQty(id, qtyToReduce) {
-            const upperTableRows = document.querySelectorAll('.card-body > .table-responsive:first-of-type tbody tr');
-            let isValid = true;
-            upperTableRows.forEach(row => {
-                if (row.getAttribute('data-id') === String(id)) {
-                    const badgeUpper = row.querySelector('td:nth-child(3) .badge');
-                    if (badgeUpper) {
-                        let currentQty = parseInt(badgeUpper.textContent) || 0;
-                        if (qtyToReduce > currentQty) {
-                            isValid = false;
-                        }
+        function getAvailableQty(id) {
+            const stokAsli = sisaQtyData[id] ?? 0;
+            let sudahDialokasikan = 0;
+            allSplitDeliveries.forEach(delivery => {
+                delivery.items.forEach(item => {
+                    if (String(item.order_detail_id) === String(id)) {
+                        sudahDialokasikan += item.qty;
                     }
-                }
+                });
             });
-            return isValid;
+            return stokAsli - sudahDialokasikan;
         }
 
         function reduceUpperTableQty(id, qtyToReduce) {

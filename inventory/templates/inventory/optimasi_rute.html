@@ -1,0 +1,213 @@
+{% extends 'inventory/base.html' %}
+
+{% block page_title %}Optimasi Rute{% endblock page_title %}
+
+{% block content %}
+<div class="container-fluid py-3">
+
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+        <div class="card-body p-4">
+            <div class="row text-center text-md-start g-3 mb-4">
+                <div class="col-md-6">
+                    <span class="text-muted d-block small mb-1">No Order</span>
+                    <strong class="fs-5 text-dark">{{ order.no_order }}</strong>
+                </div>
+                <div class="col-md-6 border-md-start">
+                    <span class="text-muted d-block small mb-1">Total Jarak Rute</span>
+                    <strong class="fs-5 text-dark">{{ total_jarak_km }} km</strong>
+                </div>
+            </div>
+
+            <div class="row justify-content-center">
+                <div class="col-12 text-center">
+                    <div class="map-container rounded-4 overflow-hidden border shadow-sm d-inline-block w-100"
+                        style="height: 500px; max-width: 900px;">
+                        <div id="map-canvas" style="width: 100%; height: 100%;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3" id="daftar-urutan-container"></div>
+
+</div>
+
+<style>
+    .custom-marker-label {
+        position: relative;
+        width: 32px;
+        height: 40px;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        transform-origin: bottom center;
+    }
+
+    .custom-marker-label::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 50%;
+        width: 30px;
+        height: 30px;
+        background: linear-gradient(135deg, #ff5f6d, #dc3545);
+        border: 2.5px solid #ffffff;
+        border-radius: 50% 50% 50% 0;
+        transform: translateX(-50%) rotate(-45deg);
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    .custom-marker-label .marker-number {
+        position: relative;
+        top: 5px;
+        color: white;
+        font-weight: 700;
+        font-size: 13px;
+        z-index: 1;
+    }
+
+    .custom-marker-percetakan {
+        position: relative;
+        width: 34px;
+        height: 42px;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+    }
+
+    .custom-marker-percetakan::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 50%;
+        width: 32px;
+        height: 32px;
+        background: linear-gradient(135deg, #2c3e50, #1a252f);
+        border: 2.5px solid #ffc107;
+        border-radius: 50% 50% 50% 0;
+        transform: translateX(-50%) rotate(-45deg);
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    .custom-marker-percetakan .marker-icon {
+        position: relative;
+        top: 6px;
+        color: #ffc107;
+        font-size: 14px;
+        z-index: 1;
+    }
+
+    .urutan-card {
+        background: #fff;
+    }
+</style>
+
+<script id="rute-optimal-data" type="application/json">{{ rute_optimal_json|safe }}</script>
+
+<script>
+    (g => { var h, a, k, p = "The Google Maps JavaScript API", c = "google", l = "importLibrary", q = "__ib__", m = document, b = window; b = b[c] || (b[c] = {}); var d = b.maps || (b.maps = {}), r = new Set, e = new URLSearchParams, u = () => h || (h = new Promise(async (f, n) => { await (a = m.createElement("script")); e.set("libraries", [...r] + ""); for (k in g) e.set(k.replace(/[A-Z]/g, t => "_" + t[0].toLowerCase()), g[k]); e.set("callback", c + ".maps." + q); a.src = `https://maps.${c}apis.com/maps/api/js?` + e; d[q] = f; a.onerror = () => h = n(Error(p + " could not load.")); a.nonce = m.querySelector("script[nonce]")?.nonce || ""; m.head.append(a) })); d[l] ? console.warn(p + " only loads once. Ignoring:", g) : d[l] = (f, ...n) => r.add(f) && u().then(() => d[l](f, ...n)) })
+        ({ key: "{{ google_maps_api_key }}", v: "weekly" });
+</script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', async function () {
+        const ruteOptimal = JSON.parse(document.getElementById('rute-optimal-data').textContent);
+        const encodedPolyline = "{{ encoded_polyline|escapejs }}";
+        const daftarContainer = document.getElementById('daftar-urutan-container');
+
+        function bersihkanAlamatTampilan(alamat) {
+            return alamat.replace(/^[A-Z0-9]{4,7}\+[A-Z0-9]{2,3},?\s*/i, '');
+        }
+
+        // ============ Daftar urutan pengiriman ============
+        ruteOptimal.forEach(titik => {
+            const col = document.createElement('div');
+            col.className = 'col-12 col-md-6 col-lg-4';
+
+            if (titik.tipe === 'percetakan') {
+                col.innerHTML = `
+                    <div class="border rounded-4 p-3 shadow-sm urutan-card">
+                        <span class="badge bg-dark rounded-pill mb-2">Titik Awal</span>
+                        <div class="fw-semibold">Percetakan</div>
+                    </div>
+                `;
+            } else {
+                let itemRowsHtml = '';
+                titik.items.forEach(item => {
+                    itemRowsHtml += `<div class="small text-muted">${item.kode_item} — ${item.nama_item} (Qty: ${item.qty_kirim})</div>`;
+                });
+                col.innerHTML = `
+                    <div class="border rounded-4 p-3 shadow-sm urutan-card">
+                        <span class="badge bg-danger rounded-pill mb-2">Urutan ke-${titik.urutan}</span>
+                        <div class="fw-semibold">${titik.penerima}</div>
+                        <div class="small text-muted mb-2">${bersihkanAlamatTampilan(titik.alamat)}</div>
+                        ${itemRowsHtml}
+                    </div>
+                `;
+            }
+            daftarContainer.appendChild(col);
+        });
+
+        // ============ Peta + garis jalan manual ============
+        const { Map } = await google.maps.importLibrary("maps");
+        const { AdvancedMarkerElement } = await google.maps.importLibrary("marker");
+        const { encoding } = await google.maps.importLibrary("geometry");
+
+        const mapInstance = new Map(document.getElementById('map-canvas'), {
+            center: { lat: ruteOptimal[0].latitude, lng: ruteOptimal[0].longitude },
+            zoom: 12,
+            mapId: "DEMO_MAP_ID"
+        });
+
+        const bounds = new google.maps.LatLngBounds();
+
+        // Pin bernomor sesuai urutan hasil GA
+        ruteOptimal.forEach(titik => {
+            const posisi = { lat: titik.latitude, lng: titik.longitude };
+            bounds.extend(posisi);
+
+            const labelDiv = document.createElement('div');
+
+            if (titik.tipe === 'percetakan') {
+                labelDiv.className = 'custom-marker-percetakan';
+                labelDiv.title = 'Percetakan (Titik Awal)';
+                const iconSpan = document.createElement('i');
+                iconSpan.className = 'bi bi-building marker-icon';
+                labelDiv.appendChild(iconSpan);
+            } else {
+                labelDiv.className = 'custom-marker-label';
+                labelDiv.title = titik.alamat;
+                const numberSpan = document.createElement('span');
+                numberSpan.className = 'marker-number';
+                numberSpan.textContent = String(titik.urutan);
+                labelDiv.appendChild(numberSpan);
+            }
+
+            new AdvancedMarkerElement({
+                position: posisi,
+                map: mapInstance,
+                content: labelDiv,
+            });
+        });
+
+        // Gambar garis jalan MANUAL: decode encoded polyline dari Google Routes API,
+        // lalu render sendiri pakai google.maps.Polyline (bukan DirectionsRenderer).
+        if (encodedPolyline) {
+            const path = encoding.decodePath(encodedPolyline);
+            new google.maps.Polyline({
+                path: path,
+                geodesic: true,
+                strokeColor: "#dc3545",
+                strokeOpacity: 0.9,
+                strokeWeight: 4,
+                map: mapInstance,
+            });
+            path.forEach(p => bounds.extend(p));
+        }
+
+        mapInstance.fitBounds(bounds);
+    });
+</script>
+
+{% endblock content %}

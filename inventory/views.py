@@ -1710,6 +1710,8 @@ def pengiriman(request, order_id):
         "items": items,
         "sisa_qty_json": json.dumps(sisa_qty_map),
         "google_maps_api_key": settings.GOOGLE_MAPS_API_KEY,
+        "percetakan_lat": repr(float(settings.PERCETAKAN_LATITUDE)),
+        "percetakan_lng": repr(float(settings.PERCETAKAN_LONGITUDE)),
     }
     return render(request, "inventory/pengiriman.html", context)
 
@@ -1782,5 +1784,6 @@ def optimasi_rute(request, order_id):
             "rute_optimal": rute_optimal_payload,
             "total_jarak_meter": best_distance,
             "total_jarak_km": round(best_distance / 1000, 2),
+            "distance_matrix": distance_matrix,
         }
     )
