@@ -1733,6 +1733,7 @@ def optimasi_rute(request, order_id):
         distance_matrix, full_points = get_distance_matrix_with_percetakan(
             pengiriman_list
         )
+        print(distance_matrix)
     except requests.exceptions.RequestException as e:
         messages.error(
             request, f"Gagal mengambil data dari Google Routes API: {str(e)}"

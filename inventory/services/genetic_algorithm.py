@@ -60,7 +60,7 @@ def genetic_algorithm(
     percetakan_index=0,
     pop_size=150,
     generations=500,
-    mutation_rate=0.02,
+    mutation_rate=0.1,
     elite_size=15,
 ):
     n = len(distance_matrix)
