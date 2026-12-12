@@ -1013,7 +1013,7 @@ function hapusArusStok(id, namaBarang, jenisArus, qty) {
     } else {
         const konfirmasi = confirm(`Apakah Anda yakin ingin menghapus riwayat ${jenisArus} untuk "${namaBarang}"?\nTindakan ini akan otomatis ${efekStok} master stok barang.`);
         if (konfirmasi) {
-            window.location.href = `/stok/arus/hapus/${id}/`;
+            postHapus(`/stok/arus/hapus/${id}/`);
         }
     }
 }

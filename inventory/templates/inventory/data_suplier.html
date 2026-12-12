@@ -275,7 +275,7 @@ function hapusSuplier(id, namaSuplier) {
     } else {
         const konfirmasi = confirm(`Apakah Anda yakin ingin menghapus data supplier "${namaSuplier}"?`);
         if (konfirmasi) {
-            window.location.href = `/suplier/hapus/${id}/`;
+            postHapus(`/suplier/hapus/${id}/`);
         }
     }
 }

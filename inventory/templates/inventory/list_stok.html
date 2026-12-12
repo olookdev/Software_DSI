@@ -490,7 +490,7 @@ function simpanJenisBaru() {
 // =========================================================================
 function hapusStok(id, nama) {
     if (confirm("Apakah Anda yakin ingin menghapus stok barang: " + nama + "?")) {
-        window.location.href = "/stok/hapus/" + id + "/";
+        postHapus("/stok/hapus/" + id + "/");
     }
 }
 </script>

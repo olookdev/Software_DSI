@@ -5,3 +5,4 @@ num2words==0.5.14
 psycopg2==2.9.12
 sqlparse==0.5.5
 tzdata==2026.2
+python-dotenv

@@ -165,9 +165,12 @@
             </div>
             
             <div class="pe-2"> 
-                <a href="{% url 'login' %}" class="btn btn-logout d-flex align-items-center">
-                    <i class="bi bi-box-arrow-right me-2"></i>Logout
-                </a>
+                <form method="POST" action="{% url 'logout' %}" class="m-0">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-logout d-flex align-items-center">
+                        <i class="bi bi-box-arrow-right me-2"></i>Logout
+                    </button>
+                </form>
             </div>
         </nav>
 
@@ -232,6 +235,20 @@
         function toggleSidebar() {
             document.getElementById('sidebar').classList.toggle('active');
             document.getElementById('overlay').classList.toggle('active');            
+        }
+        function postHapus(url) {
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = url;
+
+            const csrf = document.createElement('input');
+            csrf.type = 'hidden';
+            csrf.name = 'csrfmiddlewaretoken';
+            csrf.value = '{{ csrf_token }}';
+
+            form.appendChild(csrf);
+            document.body.appendChild(form);
+            form.submit();
         }
     </script>
 

@@ -270,7 +270,7 @@
             // Backup konfirmasi bawaan browser jika SweetAlert tidak ter-load
             const konfirmasi = confirm(`Apakah Anda yakin ingin menghapus data customer "${namaCustomer}"?`);
             if (konfirmasi) {
-                window.location.href = `/customer/hapus/${id}/`;
+                postHapus(`/customer/hapus/${id}/`);
             }
         }
     }

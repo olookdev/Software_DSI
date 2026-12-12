@@ -320,7 +320,7 @@
             button.addEventListener("click", function () {
                 if (confirm("Yakin ingin menghapus transaksi ini?")) {
                     const transaksiId = this.getAttribute("data-id");
-                    window.location.href = `/transaksi/hapus/${transaksiId}/`;
+                    postHapus(`/transaksi/hapus/${transaksiId}/`);
                 }
             });
         });

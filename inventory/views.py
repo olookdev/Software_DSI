@@ -12,6 +12,7 @@ from decimal import Decimal,ROUND_HALF_UP
 import json
 from datetime import datetime
 from django.core.paginator import Paginator
+from django.views.decorators.http import require_POST
 
 def login_view(request):
 
@@ -33,6 +34,7 @@ def login_view(request):
             
     return render(request, 'inventory/login.html')
 
+@require_POST
 def logout_view(request):
     logout(request)
     return redirect('login')
@@ -141,6 +143,7 @@ def list_stok(request):
         
     return render(request, 'inventory/list_stok.html', context)
 
+@login_required(login_url='login')
 def edit_stok(request):
     if request.method == "POST":
         v_id = request.POST.get('id_barang')
@@ -172,7 +175,8 @@ def edit_stok(request):
         barang.save()
         
         return redirect('list_stok')
-    
+
+@login_required(login_url='login')
 def tambah_jenis(request):
     if request.method == "POST":
         nama_jenis = request.POST.get('nama_jenis')
@@ -188,12 +192,15 @@ def tambah_jenis(request):
                 return JsonResponse({'status': 'error', 'message': 'Jenis sudah ada'})
     return JsonResponse({'status': 'error', 'message': 'Invalid request'})
 
+@login_required(login_url='login')
+@require_POST
 def hapus_stok(request, id):
     barang = get_object_or_404(List_Stok, id=id)
     barang.delete()
     return redirect('list_stok')
     
 # ======================Customer======================
+@login_required(login_url='login')
 def data_customer(request):
     if request.method == "POST":
         v_nama = request.POST.get('nama_customer')
@@ -245,6 +252,7 @@ def data_customer(request):
         'customer_terbanyak': penjualan_terbanyak 
     })
 
+@login_required(login_url='login')
 def edit_customer(request):
     if request.method == "POST":
         v_id = request.POST.get('id_customer')
@@ -261,7 +269,9 @@ def edit_customer(request):
         customer.save()
 
         return redirect('data_customer')
-    
+
+@login_required(login_url='login')
+@require_POST
 def hapus_customer(request, pk):
     try:
         customer = Customer.objects.get(id=pk)
@@ -276,6 +286,7 @@ def hapus_customer(request, pk):
     return redirect('data_customer')
 
 # ======================suplier======================
+@login_required(login_url='login')
 def data_suplier(request):
     if request.method == "POST":
         v_nama = request.POST.get('nama_suplier')
@@ -310,6 +321,7 @@ def data_suplier(request):
         'query': query
     })
 
+@login_required(login_url='login')
 def edit_suplier(request):
     if request.method == "POST":
         v_id = request.POST.get('id_suplier')
@@ -327,6 +339,8 @@ def edit_suplier(request):
 
         return redirect('data_suplier')
 
+@login_required(login_url='login')
+@require_POST
 def hapus_suplier(request, pk):
     try:
         suplier = Suplier.objects.get(id=pk)
@@ -341,6 +355,7 @@ def hapus_suplier(request, pk):
     return redirect('data_suplier')
 
 # ========================HargaStok==========================
+@login_required(login_url='login')
 def daftar_harga(request):
     if request.method == "POST":
         barang_id = request.POST.get('barang')
@@ -371,7 +386,6 @@ def daftar_harga(request):
     pilihan_barang = List_Stok.objects.all().select_related('jenis').order_by('nama_barang')
     barang_data = []
 
-    # 2. Ambil data dari List_Stok (Bahan Baku)
     pilihan_barang = List_Stok.objects.all().order_by('nama_barang')
     for barang in pilihan_barang:
         stok_termahal = HargaStok.objects.filter(barang_id=barang.id).order_by('-harga_satuan').first()
@@ -381,8 +395,6 @@ def daftar_harga(request):
             'harga': float(stok_termahal.harga_satuan) if stok_termahal else 0,
         })
 
-    # 3. Ambil data dari HargaJual (Produk Jadi)
-    # PASTIKAN bagian ini tidak terlewat dan tidak dibungkus 'if' yang salah
     semua_jual = HargaJual.objects.all()
     for p in semua_jual:
         barang_data.append({
@@ -391,7 +403,6 @@ def daftar_harga(request):
             'harga': float(p.harga_jual_akhir),
         })
 
-    # 4. Pastikan barang_data dikirim ke context
     context = {
         'barang_data': barang_data,
         'harga_list': data_harga_stok, 
@@ -405,6 +416,7 @@ def daftar_harga(request):
     }
     return render(request, 'inventory/daftar_harga.html', context)
 
+@login_required(login_url='login')
 def edit_harga_stok(request):
     if request.method == "POST":
         id_harga = request.POST.get('id_harga')
@@ -418,25 +430,26 @@ def edit_harga_stok(request):
         harga_stok.save()
         return redirect('daftar_harga')
 
+@login_required(login_url='login')
+@require_POST
 def hapus_harga(request, id):
     harga_entry = HargaStok.objects.get(id=id)
     harga_entry.delete()
     return redirect('daftar_harga')
 
 # =====================harga jual=====================
+@login_required(login_url='login')
 def generate_kode_produk():
-    # Membuat format kode prefix berdasarkan tahun dan bulan, contoh: PRD-2607-
     prefix = "PRD-" + datetime.now().strftime("%y%m") + "-"
     nomor = 1
     while True:
-        # Format angka 4 digit, misal: 0001, 0002, dst.
         kode_terbentuk = prefix + f"{nomor:04d}"
         
-        # Cek apakah kode ini sudah ada di database
         if not HargaJual.objects.filter(kode_produk=kode_terbentuk).exists():
             return kode_terbentuk
         nomor += 1
 
+@login_required(login_url='login')
 def daftar_harga_jual(request):
     if request.method == "POST":
         if 'nama_produk' in request.POST:
@@ -449,12 +462,10 @@ def daftar_harga_jual(request):
             print("DEBUG: BAHAN TERPILIH:", id_bahan_terpilih)
 
             if v_nama_produk and id_bahan_terpilih:
-                # 1. Generate kode produk otomatis yang dijamin unik dan lanjut ke angka berikutnya
                 kode_otomatis = generate_kode_produk()
 
-                # 2. Simpan dengan menyertakan kode_produk
                 produk_baru = HargaJual.objects.create(
-                    kode_produk=kode_otomatis, # <-- Ditambahkan di sini
+                    kode_produk=kode_otomatis,
                     nama_produk=v_nama_produk,
                     biaya_tenaga_kerja=v_tenaga,
                     biaya_listrik=v_listrik,
@@ -483,7 +494,6 @@ def daftar_harga_jual(request):
                             jual_bahan.save()
                 return redirect('/daftar_harga/#harga-jual')
         
-        # Else jika POST untuk menambah stok (barang, suplier, harga_satuan)
         else:
             barang_id = request.POST.get('barang')
             suplier_id = request.POST.get('suplier') 
@@ -492,7 +502,6 @@ def daftar_harga_jual(request):
                 HargaStok.objects.create(barang_id=barang_id, suplier_id=suplier_id, harga_satuan=harga)
             return redirect('daftar_harga')
 
-    # --- BAGIAN GET / TAMPILAN ---
     query_jual = request.GET.get('search_jual', '')
     harga_jual_query = HargaJual.objects.prefetch_related(
         'list_bahan__barang', 
@@ -508,19 +517,16 @@ def daftar_harga_jual(request):
     
     harga_jual_list = harga_jual_query.order_by('id')
     
-    # Statistik
     jual_termahal_obj = HargaJual.objects.all().order_by('-harga_jual_akhir').first()
     jual_termurah_obj = HargaJual.objects.all().order_by('harga_jual_akhir').first()
 
     produk_termahal = f"{jual_termahal_obj.nama_produk} (Rp {int(jual_termahal_obj.harga_jual_akhir):,})" if jual_termahal_obj else "-"
     produk_termurah = f"{jual_termurah_obj.nama_produk} (Rp {int(jual_termurah_obj.harga_jual_akhir):,})" if jual_termurah_obj else "-"
 
-    # Data untuk Datalist (Stok + Produk Jadi)
     data_harga_stok = HargaStok.objects.all().select_related('barang', 'suplier').order_by('-id')
     pilihan_barang = List_Stok.objects.all().select_related('jenis').order_by('nama_barang')
     barang_data = []
 
-    # 2. Ambil data dari List_Stok (Bahan Baku)
     pilihan_barang = List_Stok.objects.all().order_by('nama_barang')
     for barang in pilihan_barang:
         stok_termahal = HargaStok.objects.filter(barang_id=barang.id).order_by('-harga_satuan').first()
@@ -530,8 +536,6 @@ def daftar_harga_jual(request):
             'harga': float(stok_termahal.harga_satuan) if stok_termahal else 0,
         })
 
-    # 3. Ambil data dari HargaJual (Produk Jadi)
-    # PASTIKAN bagian ini tidak terlewat dan tidak dibungkus 'if' yang salah
     semua_jual = HargaJual.objects.all()
     for p in semua_jual:
         barang_data.append({
@@ -540,7 +544,6 @@ def daftar_harga_jual(request):
             'harga': float(p.harga_jual_akhir),
         })
 
-    # 4. Pastikan barang_data dikirim ke context
     context = {
         'barang_data': barang_data,
         'harga_list': data_harga_stok, 
@@ -553,6 +556,7 @@ def daftar_harga_jual(request):
     }
     return render(request, 'inventory/daftar_harga.html', context)
 
+@login_required(login_url='login')
 def edit_harga_jual(request):
     if request.method == "POST":
         id_jual = request.POST.get('id_harga_jual')
@@ -572,16 +576,13 @@ def edit_harga_jual(request):
             produk.harga_jual_akhir = v_jual
             produk.save()
 
-            # Hapus relasi lama
             HargaJualBahan.objects.filter(harga_jual=produk).delete()
 
-            # Simpan relasi baru
             for item_id in id_bahan_terpilih:
                 if not item_id: continue
                 
                 if item_id.startswith('jual_'):
                     id_asli = item_id.replace('jual_', '')
-                    # MENGGUNAKAN FIELD YANG BENAR
                     HargaJualBahan.objects.create(
                         harga_jual=produk,
                         produk_jadi_terpilih_id=int(id_asli),
@@ -603,12 +604,15 @@ def edit_harga_jual(request):
         return redirect('/daftar_harga/#harga-jual')
     return redirect('/daftar_harga/#harga-jual')
 
+@login_required(login_url='login')
+@require_POST
 def hapus_harga_jual(request, id):
     hj = HargaJual.objects.get(id=id)
     hj.delete()
     return redirect('/daftar_harga/#harga-jual')
 
 # ======================== ARUS STOK ========================
+@login_required(login_url='login')
 def log_arus_stok(request):
     query = request.GET.get('search', '')
     start_date = request.GET.get('start_date')
@@ -725,6 +729,7 @@ def log_arus_stok(request):
     }
     return render(request, 'inventory/arus_stok.html', context)
 
+@login_required(login_url='login')
 def tambah_arus_stok(request):
     if request.method == "POST":
         v_jenis_arus = request.POST.get('jenis_arus')      
@@ -839,6 +844,7 @@ def tambah_arus_stok(request):
 
     return redirect('log_arus_stok')
 
+@login_required(login_url='login')
 def edit_arus_stok(request, pk):
     if request.method == "POST":
         try:
@@ -872,6 +878,7 @@ def edit_arus_stok(request, pk):
 
     return redirect('log_arus_stok')
 
+@login_required(login_url='login')
 def detail_arus_stok(request, pk):
     try:
         target_arus = ArusStok.objects.get(id=pk)
@@ -927,6 +934,8 @@ def detail_arus_stok(request, pk):
     except Exception as e:
         return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
 
+@login_required(login_url='login')
+@require_POST
 def hapus_arus_stok(request, pk):
     try:
         with transaction.atomic():
@@ -954,7 +963,7 @@ def hapus_arus_stok(request, pk):
 
     return redirect('log_arus_stok')
 
-
+@login_required(login_url='login')
 def ambil_harga_satuan(request):
     barang_id = request.GET.get('barang_id')
     suplier_id = request.GET.get('suplier_id')
@@ -969,6 +978,7 @@ def ambil_harga_satuan(request):
     return JsonResponse({'status': 'error', 'message': 'Parameter tidak lengkap'}, status=400)
 
 #================================================Order================================================
+@login_required(login_url='login')
 def titik_uang(nilai_string):
     if not nilai_string or nilai_string == '':
         return 0.0
@@ -977,19 +987,19 @@ def titik_uang(nilai_string):
         return float(clean_string)
     except ValueError:
         return 0.0
+
+@login_required(login_url='login')
 def list_order(request):
     query = request.GET.get('search')
     start_date = request.GET.get('start_date')
     end_date = request.GET.get('end_date')
     status_filter = request.GET.get('status', 'Semua')
     
-    # 💡 1. Tangkap parameter filter keaktifan baru (default: aktif)
     keaktifan_filter = request.GET.get('keaktifan', 'aktif')
     
     hari_ini = timezone.now().date()
     semua_order = OrderUtama.objects.all()
 
-    # --- Filter Berdasarkan Tanggal ---
     if start_date and end_date:
         semua_order = semua_order.filter(tgl_order__date__range=[start_date, end_date])
     else:
@@ -997,7 +1007,6 @@ def list_order(request):
         start_date = hari_ini.strftime('%Y-%m-%d')
         end_date = hari_ini.strftime('%Y-%m-%d')
         
-    # --- Filter Berdasarkan Search Bar ---
     if query:
         semua_order = semua_order.filter(
             Q(no_order__icontains=query) | 
@@ -1005,8 +1014,6 @@ def list_order(request):
             Q(customer__nama_customer__icontains=query)
         )
 
-    # 💡 2. LOGIKA BARU: Filter Keaktifan Data (Soft Delete) sebelum hitung data Card Ringkasan
-    # Kita pisahkan data base pencarian untuk Card (hanya yang aktif) agar angka summary tetap akurat
     order_untuk_card = semua_order.filter(is_active=True)
 
     total_orderan = order_untuk_card.count()
@@ -1014,14 +1021,11 @@ def list_order(request):
     total_status_proses = order_untuk_card.filter(status__iexact='proses').count()
     total_status_selesai = order_untuk_card.filter(status__iexact='selesai').count()
  
-    # 💡 3. Terapkan filter keaktifan sesungguhnya ke QuerySet utama tabel
     if keaktifan_filter == 'aktif':
         semua_order = semua_order.filter(is_active=True)
     elif keaktifan_filter == 'tidak_aktif':
         semua_order = semua_order.filter(is_active=False)
-    # Jika keaktifan_filter == 'semua', jalurnya dilewati (menampilkan aktif & dihapus sekaligus)
 
-    # --- Filter Berdasarkan Status Pengerjaan ---
     if status_filter and status_filter != 'Semua':
         semua_order = semua_order.filter(status__iexact=status_filter)
 
@@ -1042,6 +1046,7 @@ def list_order(request):
         'card_selesai': total_status_selesai,
     })
 
+@login_required(login_url='login')
 def tambah_order(request):
     if request.method == "POST":
         customer_id = request.POST.get('customer_id')
@@ -1110,6 +1115,7 @@ def tambah_order(request):
         return redirect('list_order')
     return redirect('list_order')
 
+@login_required(login_url='login')
 def cari_customer(request):
     term = request.GET.get('q', '') 
     customers = Customer.objects.filter(nama_customer__icontains=term)[:10]
@@ -1124,6 +1130,7 @@ def cari_customer(request):
         })
     return JsonResponse({'results': results}, safe=False)
 
+@login_required(login_url='login')
 def kode_order(request):
     sekarang = timezone.now()
     tahun_bulan = sekarang.strftime('%Y%m')
@@ -1137,6 +1144,7 @@ def kode_order(request):
     next_no_order = f"{prefix}{str(nomor_baru).zfill(3)}"
     return JsonResponse({'next_no_order': next_no_order})
 
+@login_required(login_url='login')
 def cari_produk(request):
     query = request.GET.get('q', '').strip()
     results = []
@@ -1151,6 +1159,7 @@ def cari_produk(request):
             })
     return JsonResponse({'results': results})
 
+@login_required(login_url='login')
 def get_order_items(request, order_id):
     order_utama = get_object_or_404(OrderUtama, id=order_id)
     items_queryset = OrderDetail.objects.filter(order_utama=order_utama)
@@ -1174,6 +1183,7 @@ def get_order_items(request, order_id):
         
     return JsonResponse({'items': daftar_item})
 
+@login_required(login_url='login')
 def edit_order(request, order_id):
     if request.method == "POST":
         order_utama = get_object_or_404(OrderUtama, id=order_id)
@@ -1251,53 +1261,45 @@ def edit_order(request, order_id):
             
     return redirect('list_order')
 
+@login_required(login_url='login')
 def hapus_order_view(request, order_id):
-    # Pastikan hanya menerima request POST demi keamanan data
     if request.method == "POST":
-        # 1. Ambil data order berdasarkan ID
         order = get_object_or_404(OrderUtama, id=order_id)
         
-        # 2. Ambil alasan hapus yang diisi user di modal HTML
         alasan = request.POST.get('alasan_hapus')
         
         if alasan:
-            # 3. Jalankan Soft Delete (Ubah status, simpan alasan & waktu hapus)
             order.is_active = False
             order.alasan_hapus = alasan
-            order.deleted_at = timezone.now()  # Mencatat waktu pembatalan
+            order.deleted_at = timezone.now()  
             order.save()
             
-            # 4. Beri notifikasi sukses ke user
             messages.success(request, f"Order {order.no_order} berhasil dinonaktifkan.")
         else:
             messages.error(request, "Gagal menghapus! Alasan pembatalan wajib diisi.")
             
-    # Kembalikan user ke halaman list stok / order semula
     return redirect('list_order')
 
 #=====================================piutang=====================================
+@login_required(login_url='login')
 def piutang(request):
-    # 💡 1. Tangkap status filter dari parameter GET URL, default ke 'Belum Lunas'
     status_aktif = request.GET.get('status', 'Belum Lunas')
     
-    # Base queryset awal (ambil semua data piutang dengan pre-fetch relasi terkait)
     daftar_piutang_qs = PiutangPelanggan.objects.all().select_related('order', 'order__customer').order_by('-updated_at')
     
-    # 💡 2. Lakukan penyaringan data berdasarkan pilihan filter status user
     if status_aktif != 'Semua':
         daftar_piutang_qs = daftar_piutang_qs.filter(status=status_aktif)
         
-    # Paginator (Tetap aman membatasi 25 baris per halaman)
     paginator = Paginator(daftar_piutang_qs, 25)
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
     
-    # 💡 3. Kirim status_aktif ke context agar tombol filter di HTML bisa tahu mana yang sedang menyala
     context = {
         'page_obj': page_obj,
         'status_aktif': status_aktif,
     }
     return render(request, 'inventory/piutang.html', context)
+
 @login_required(login_url='login')
 def bayar_cicilan(request, piutang_id):
     if request.method == 'POST':
@@ -1343,9 +1345,6 @@ def bayar_cicilan(request, piutang_id):
 #=====================================Hutang=====================================
 @login_required(login_url='login')
 def hutang(request):
-    # ==========================================
-    # LOGIKA POST (PROSES CICILAN UTANG)
-    # ==========================================
     if request.method == 'POST':    
         hutang_id = request.POST.get('id_hutang')
         nominal_cicil = request.POST.get('nominal_cicil')
@@ -1357,12 +1356,12 @@ def hutang(request):
             
             if nominal_cicil <= 0:
                 messages.error(request, "Nominal pembayaran harus lebih dari 0!")
-                return redirect('hutang') # ✅ Sekarang aman (ditambahkan return)
+                return redirect('hutang') 
                 
             elif nominal_cicil > hutang_obj.sisa_hutang:
                 sisa_formatted = f"{hutang_obj.sisa_hutang:,.0f}".replace(',', '.')
                 messages.error(request, f"Nominal pembayaran melebihi sisa utang (Maksimal Rp {sisa_formatted})")
-                return redirect('hutang') # ✅ Sekarang aman (ditambahkan return)
+                return redirect('hutang') 
                 
             else:
                 arus_stok_obj.pembayaran += nominal_cicil
@@ -1376,21 +1375,15 @@ def hutang(request):
             messages.error(request, "Terjadi kesalahan saat memproses pembayaran utang.")
             return redirect('hutang')
 
-    # ==========================================
-    # LOGIKA GET (FILTER DATA & RENDER HALAMAN)
-    # ==========================================
-    status_aktif = request.GET.get('status', 'Belum Lunas') # Default: Belum Lunas
+    status_aktif = request.GET.get('status', 'Belum Lunas')
     
-    # Ambil base queryset
     hutang_queryset = Hutang.objects.all().order_by('-arus_stok__tanggal')
     
-    # Filter data berdasarkan status pilihan user (Lunas / Belum Lunas)
     if status_aktif != 'Semua':
         hutang_queryset = hutang_queryset.filter(status=status_aktif)
     
     daftar_hutang_custom = []
     
-    # Kelompokkan item barang berdasarkan no_invoice
     for h in hutang_queryset:
         arus_utama = h.arus_stok
         items_list = []
@@ -1425,17 +1418,16 @@ def hutang(request):
             'items_json': json.dumps(items_list)
         })
     
-    # Bungkus data ke dalam context
     context = {
         'daftar_hutang': daftar_hutang_custom,
         'status_aktif': status_aktif,
     }
     
-    # ✅ SEKARANG DIKEMBALIKAN DENGAN BERSIH BERSAMA CONTEXT-NYA
     return render(request, 'inventory/hutang.html', context)
 
     
 #=====================================Transaksi=====================================
+@login_required(login_url='login')
 def transaksi(request):
     if request.method == 'POST':
         tanggal = request.POST.get('tanggal')
@@ -1502,6 +1494,7 @@ def transaksi(request):
 
 
 @login_required(login_url='login')
+@require_POST
 def hapus_transaksi(request, id):
     transaksi = get_object_or_404(Transaksi, id=id)
     transaksi.delete()
@@ -1562,7 +1555,6 @@ def home(request):
     daftar_kegiatan = Kegiatan.objects.all()
     events_data = {}
 
-    # Set untuk melacak No. Invoice yang sudah dimasukkan ke kalender Home
     invoice_terproses = set()
 
     for h in daftar_hutang:
@@ -1570,19 +1562,15 @@ def home(request):
         if not arus_utama:
             continue
             
-        # 💡 KEMBALIKAN KE TENGGAT PEMBAYARAN (Agar menetap di hari jatuh tempo)
-        # Kita cek tenggat_pembayaran dulu, kalau kosong baru fallback ke tanggal input
         target_tanggal = arus_utama.tenggat_pembayaran or arus_utama.tanggal
         
         if target_tanggal:
-            # Pastikan diconvert ke string format murni YYYY-MM-DD
             tgl_str = target_tanggal.strftime('%Y-%m-%d')
         else:
             continue
             
         supplier_nama = arus_utama.suplier.nama_suplier if arus_utama.suplier else "Supplier"
         
-        # JIKA MEMILIKI NO INVOICE (Gabungan Banyak Barang)
         if arus_utama.no_invoice:
             if arus_utama.no_invoice in invoice_terproses:
                 continue
@@ -1592,16 +1580,13 @@ def home(request):
             semua_hutang_nota = Hutang.objects.filter(arus_stok__no_invoice=arus_utama.no_invoice)
             total_sisa_nota = sum(item.sisa_hutang for item in semua_hutang_nota)
             
-            # Jika semua item di nota itu Lunas, maka statusnya Lunas
             status_nota = 'Lunas' if all(item.status == 'Lunas' for item in semua_hutang_nota) else 'Belum Lunas'
             keterangan_tampil = f"Inv: {arus_utama.no_invoice} | Sisa: Rp {total_sisa_nota:,.0f}".replace(',', '.')
         
-        # JIKA TANPA NO INVOICE (Pembelian eceran/satuan)
         else:
             status_nota = h.status
             keterangan_tampil = f"Sisa: Rp {h.sisa_hutang:,.0f} | Nota: {arus_utama.keterangan_arus or '-'}"
 
-        # Masukkan ke dalam dictionary data kalender event
         if tgl_str not in events_data:
             events_data[tgl_str] = []
             
@@ -1613,9 +1598,6 @@ def home(request):
             'detail': keterangan_tampil
         })
 
-    # ==========================================
-    # AMBIL DATA KEGIATAN MANUAL GENERAL
-    # ==========================================
     for k in daftar_kegiatan:
         tgl_str = k.tanggal.strftime('%Y-%m-%d')
         if tgl_str not in events_data:
@@ -1628,11 +1610,12 @@ def home(request):
         })
 
     context = {
-        'events_json': json.dumps(events_data)
+        'events_data': events_data
     }
     return render(request, 'inventory/home.html', context)
 
 #=========================stok opname============================
+@login_required(login_url='login')
 def stok_opname(request):
     if request.method == 'POST':
         barang_id = request.POST.get('barang')
@@ -1712,6 +1695,7 @@ def stok_opname(request):
     }
     return render(request, 'inventory/stok_opname.html', context)
 
+@login_required(login_url='login')
 def hapus_stok_opname(request, pk):
     if request.method == 'POST':
         opname = get_object_or_404(StokOpname, pk=pk)
@@ -1736,17 +1720,16 @@ def hapus_stok_opname(request, pk):
         
 
 #====================faktur=======================
+@login_required(login_url='login')
 def faktur_lunas(request, order_id):
     order_obj = get_object_or_404(OrderUtama, id=order_id)
     
-    # Cek apakah sudah lunas dan belum memiliki kode faktur
     if order_obj.sisa_bayar <= 0 and not order_obj.kode_faktur:
         tanggal_sekarang = timezone.now().date()
         order_obj.tgl_pelunasan = tanggal_sekarang
         order_obj.kode_faktur = order_obj.generate_kode_faktur(tanggal_sekarang)
         order_obj.save()
     
-    # Cek apakah user mencoba akses faktur pada order yang belum lunas
     elif order_obj.sisa_bayar > 0:
         messages.error(request, "Order belum lunas!")
         return redirect('list_order')
@@ -1759,6 +1742,7 @@ def faktur_lunas(request, order_id):
     return render(request, 'inventory/faktur_order.html', context)
 
 #===================faktur order=====================
+@login_required(login_url='login')
 def faktur_order(request, order_id):
     order_obj = get_object_or_404(OrderUtama, id=order_id)
     
@@ -1769,6 +1753,7 @@ def faktur_order(request, order_id):
     return render(request, 'inventory/faktur_order.html', context)
 
 #===========================spk==============================
+@login_required(login_url='login')
 def detail_spk(request, order_id):
     order_obj = get_object_or_404(OrderUtama, id=order_id)
 
@@ -1778,5 +1763,6 @@ def detail_spk(request, order_id):
     }
     return render(request, 'inventory/spk_detail.html', context)
 
+@login_required(login_url='login')
 def update_tgl_cetak(request, order_id):
     return JsonResponse({'status': 'success', 'message': 'Waktu cetak berhasil diperbarui'})
