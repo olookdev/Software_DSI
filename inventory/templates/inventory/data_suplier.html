@@ -26,7 +26,7 @@
                 {% for s in supliers %}
                 <tr class="row-suplier" 
                     style="cursor: pointer;" 
-                    ondblclick="bukaModalEdit('{{ s.id }}', '{{ s.nama_suplier }}', '{{ s.alamat }}', '{{ s.telepon }}', '{{ s.email }}')">
+                    ondblclick="bukaModalEdit('{{ s.id }}', '{{ s.nama_suplier|escapejs }}', '{{ s.alamat|escapejs }}', '{{ s.telepon|escapejs }}', '{{ s.email|escapejs }}')">
                     <td>{{ forloop.counter }}</td>
                     <td>{{ s.kode_suplier }}</td>
                     <td>{{ s.nama_suplier }}</td>

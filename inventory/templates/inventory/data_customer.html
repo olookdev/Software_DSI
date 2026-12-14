@@ -22,8 +22,7 @@
             </thead>
             <tbody>
                 {% for s in customer %}
-                <tr class="row-customer" style="cursor: pointer;" ondblclick="bukaModalEdit('{{ s.id }}', '{{ s.nama_customer }}', '{{ s.alamat }}', '{{ s.telepon }}', '{{ s.email }}', '{{ s.total_transaksi }}')">
-                    <td>{{ forloop.counter }}</td>
+                <tr class="row-customer" style="cursor: pointer;" ondblclick="bukaModalEdit('{{ s.id }}', '{{ s.nama_customer|escapejs }}', '{{ s.alamat|escapejs }}', '{{ s.telepon|escapejs }}', '{{ s.email|escapejs }}', '{{ s.total_transaksi }}')">                    <td>{{ forloop.counter }}</td>
                     <td>{{ s.kode_customer }}</td>
                     <td>{{ s.nama_customer }}</td>
                     <td>{{ s.alamat|default:"-" }}</td>

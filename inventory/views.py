@@ -16,10 +16,6 @@ from django.views.decorators.http import require_POST
 
 def login_view(request):
 
-    # default user   
-    if not User.objects.filter(username="admin").exists():
-        User.objects.create_superuser(username="admin", password="030504", email=None)
-
     if request.method == 'POST':
         u = request.POST.get('username')
         p = request.POST.get('password')

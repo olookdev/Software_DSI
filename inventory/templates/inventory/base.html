@@ -86,6 +86,7 @@
           border-right: 1px solid #ddd; 
           padding: 25px;
           box-shadow: 10px 0 30px rgba(0,0,0,0.05);
+          overflow-y: auto;
         }
 
         #sidebar.active { 
@@ -214,7 +215,11 @@
             <a href="{% url 'piutang' %}" class="sidebar-link {% if request.resolver_match.url_name == 'piutang' %}active{% endif %}">
                 Piutang
             </a>
-            <a href="{% url 'transaksi' %}" class="sidebar-link {% if request.resolver_match.url_name == 'transaksi' %}active{% endif %}">Transaksi</a>
+            <a href="{% url 'transaksi' %}" class="sidebar-link {% if request.resolver_match.url_name == 'transaksi' %}active{% endif %}">PettyCash</a>
+            {% if is_superadmin %}
+                <div class="text-muted small px-3 mb-1">Keuangan & Laporan</div>
+                {# Nanti tautan Pembukuan, Laba Rugi, Neraca, Cashflow ditaruh di sini #}
+            {% endif %}
             <div style="margin-top: 50px;">
                 <hr>
                 <a href="#" class="sidebar-link text-muted">Export To Excel</a>

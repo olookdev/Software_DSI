@@ -64,6 +64,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'inventory.context_processors.role_context',
             ],
         },
     },
@@ -130,4 +131,7 @@ STATIC_URL = 'static/'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-
+# Pengaturan Session & Auto Logout
+SESSION_COOKIE_AGE = 600  # 1800 detik = 30 menit (bisa diubah sesuai kebutuhan, misal 3600 untuk 1 jam)
+SESSION_SAVE_EVERY_REQUEST = True  # Reset timer setiap user aktif klik/buka halaman; kalau diam 30 menit otomatis logout
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True  # Saat browser ditutup, session langsung habis sehingga buka lagi wajib login
