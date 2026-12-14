@@ -261,7 +261,7 @@
                                 <div class="col-md-6">
                                     <div class="flex-input-group">
                                         <label class="fw-bold">Total Item Ini</label>
-                                        <input type="text" id="input_total_item" class="form-control form-control-sm border-dark bg-light fw-bold text-primary" readonly value="0">
+                                        <input type="text" id="input_total_item" class="form-control form-control-sm border-dark bg-white fw-bold text-primary" value="0">
                                     </div>
                                 </div>
                             </div>
@@ -690,6 +690,8 @@ document.addEventListener("DOMContentLoaded", function () {
     // =========================================================================
     // FORMATTER RUPIAH
     // =========================================================================
+    let isTotalItemManual = false;
+
     function formatRupiah(angka) {
         if (angka === undefined || angka === null) return "0";
         let number_string = angka.toString().replace(/[^,\d]/g, ''),
@@ -712,13 +714,19 @@ document.addEventListener("DOMContentLoaded", function () {
         return parseFloat(nilaiString.toString().replace(/\./g, '')) || 0;
     }
 
-    [inputHargaJual, inputJasaDesain, inputBiayaLain, uangMuka].forEach(el => {
+    [inputHargaJual, inputJasaDesain, inputBiayaLain, uangMuka, inputTotalItem].forEach(el => {
         if (el) {
             el.addEventListener('keyup', function () {
                 this.value = formatRupiah(this.value);
             });
         }
     });
+
+    if (inputTotalItem) {
+        inputTotalItem.addEventListener('input', function () {
+            isTotalItemManual = true;
+        });
+    }
 
     // =========================================================================
     // A. AUTOCOMPLETE CUSTOMER
@@ -812,7 +820,12 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     [inputQty, inputP, inputL, inputHargaJual, inputJasaDesain, inputBiayaLain].forEach(el => {
-        if (el) el.addEventListener('input', hitungItemIni);
+        if (el) {
+            el.addEventListener('input', function () {
+                isTotalItemManual = false;
+                hitungItemIni();
+            });
+        }
     });
 
     // =========================================================================

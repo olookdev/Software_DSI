@@ -1023,7 +1023,7 @@ def list_order(request):
     if status_filter and status_filter != 'Semua':
         semua_order = semua_order.filter(status__iexact=status_filter)
 
-    semua_order = semua_order.order_by('-id')
+    semua_order = semua_order.order_by('id')
 
     return render(request, 'inventory/list_order.html', {
         'orders': semua_order,
