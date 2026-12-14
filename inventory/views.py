@@ -434,7 +434,6 @@ def hapus_harga(request, id):
     return redirect('daftar_harga')
 
 # =====================harga jual=====================
-@login_required(login_url='login')
 def generate_kode_produk():
     prefix = "PRD-" + datetime.now().strftime("%y%m") + "-"
     nomor = 1

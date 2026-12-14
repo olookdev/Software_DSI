@@ -52,7 +52,7 @@
                             <td>{{ h.suplier.nama_suplier }}</td>
                             <td class="text-center">
                                 <a href="javascript:void(0)"
-                                    data-url="{% url 'hapus_harga_jual' hj.id %}"
+                                    data-url="{% url 'hapus_harga' h.id %}"
                                     onclick="event.stopPropagation(); if (confirm('Yakin menghapus?')) postHapus(this.dataset.url);"
                                     class="btn btn-sm btn-outline-danger border-0">
                                         <i class="bi bi-trash-fill"></i>
@@ -130,7 +130,7 @@
                             </td>
                             <td class="text-center">
                                 <a href="javascript:void(0)"
-                                    data-url="{% url 'hapus_harga' h.id %}"
+                                    data-url="{% url 'hapus_harga_jual' hj.id %}"
                                     onclick="event.stopPropagation(); if (confirm('Apakah Anda yakin ingin menghapus harga ini?')) postHapus(this.dataset.url);"
                                     class="text-danger">
                                         <i class="bi bi-trash-fill"></i>
