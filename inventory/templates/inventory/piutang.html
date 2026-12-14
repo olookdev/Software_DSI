@@ -155,6 +155,15 @@
 
                 <div id="form-pembayaran-wrapper">
                     <div class="mb-3">
+                        <label for="tanggal_bayar" class="form-label fw-semibold">Tanggal Pembayaran</label>
+                        <input type="date"
+                            name="tanggal_bayar"
+                            id="tanggal_bayar"
+                            class="form-control"
+                            required>
+                    </div>
+
+                    <div class="mb-3">
                         <label for="nominal_pembayaran" class="form-label fw-semibold">Nominal Pembayaran (Rp)</label>
                         <input type="text" 
                             name="nominal_pembayaran" 
@@ -420,10 +429,9 @@ document.addEventListener('DOMContentLoaded', function () {
             const namaOrder = this.getAttribute('data-namaorder');
             sisaPiutangMurni = parseFloat(this.getAttribute('data-sisa')) || 0;
 
-            // 💡 SOLUSI AMAN: Ambil status dari data attribute tombol atau fallback pencarian teks badge yang dibersihkan
+            // Ambil status dari badge pada baris tabel
             const row = this.closest('.row-piutang');
             const badgeText = row ? row.querySelector('.badge').textContent.trim() : '';
-            // Kita cek apakah teks di dalam badge mengandung kata "Lunas" tapi BUKAN "Belum Lunas"
             const isLunas = badgeText.includes('Lunas') && !badgeText.includes('Belum Lunas');
 
             // Suntik data ke elemen teks di dalam modal
@@ -433,34 +441,38 @@ document.addEventListener('DOMContentLoaded', function () {
             document.getElementById('modalSisaPiutang').innerText = 'Rp ' + sisaPiutangMurni.toLocaleString('id-ID');
 
             // Reset field input modal setiap kali baru dibuka
-            if (inputNominal) inputNominal.value = ''; 
+            if (inputNominal) inputNominal.value = '';
             const ketInput = document.getElementById('keterangan');
-            if (ketInput) ketInput.value = ''; 
+            if (ketInput) ketInput.value = '';
+
+            // Set default tanggal bayar ke hari ini (format YYYY-MM-DD), tetap bisa diubah manual oleh user
+            const tglInput = document.getElementById('tanggal_bayar');
+            if (tglInput) {
+                const today = new Date();
+                const yyyy = today.getFullYear();
+                const mm = String(today.getMonth() + 1).padStart(2, '0');
+                const dd = String(today.getDate()).padStart(2, '0');
+                tglInput.value = `${yyyy}-${mm}-${dd}`;
+            }
 
             // Ubah secara dinamis URL Form Action agar mengarah ke view bayar_cicilan sesuai ID
             if (formBayar) formBayar.action = `/piutang/bayar/${piutangId}/`;
 
-            // 💡 KONTROL SEMBUNYI / TAMPILKAN ELEMEN
+            // Kontrol sembunyi / tampilkan elemen sesuai status
             if (isLunas) {
-                // ❌ Sembunyikan bungkus input nominal, keterangan, & tombol simpan bawaan
                 if (formWrapper) formWrapper.classList.add('d-none');
-                
-                // Tampilkan teks alert sukses lunas & tombol tutup biru lebar
                 if (alertLunas) alertLunas.classList.remove('d-none');
                 if (btnCloseLunas) btnCloseLunas.classList.remove('d-none');
-                
-                // Matikan attribute 'required' input agar modal bisa diclose tanpa memicu validasi form
+
                 if (inputNominal) inputNominal.removeAttribute('required');
+                if (tglInput) tglInput.removeAttribute('required');
             } else {
-                // 🟢 Kembalikan form cicilan normal jika status masih Belum Lunas
                 if (formWrapper) formWrapper.classList.remove('d-none');
-                
-                // Sembunyikan alert lunas beserta tombol tutup cadangannya
                 if (alertLunas) alertLunas.classList.add('d-none');
                 if (btnCloseLunas) btnCloseLunas.classList.add('d-none');
-                
-                // Pasang kembali attribute wajib isi (required) pada nominal pembayaran
+
                 if (inputNominal) inputNominal.setAttribute('required', 'required');
+                if (tglInput) tglInput.setAttribute('required', 'required');
             }
         });
     });

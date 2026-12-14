@@ -973,7 +973,6 @@ def ambil_harga_satuan(request):
     return JsonResponse({'status': 'error', 'message': 'Parameter tidak lengkap'}, status=400)
 
 #================================================Order================================================
-@login_required(login_url='login')
 def titik_uang(nilai_string):
     if not nilai_string or nilai_string == '':
         return 0.0
@@ -1301,39 +1300,77 @@ def bayar_cicilan(request, piutang_id):
         piutang_obj = get_object_or_404(PiutangPelanggan, id=piutang_id)
         nominal_input = request.POST.get('nominal_pembayaran')
         keterangan_input = request.POST.get('keterangan', '')
+        tanggal_input = request.POST.get('tanggal_bayar')
 
+        # Parsing nominal dengan Decimal agar presisi
         try:
-            nominal_pembayaran = float(nominal_input)
-        except (ValueError, TypeError):
+            nominal_bersih = str(nominal_input or '').replace('.', '').replace(',', '.').strip()
+            nominal_pembayaran = Decimal(nominal_bersih)
+        except Exception:
             messages.error(request, "Nominal pembayaran harus berupa angka valid!")
             return redirect('piutang')
 
-        if nominal_pembayaran <= 0:
+        sisa_sekarang = Decimal(str(piutang_obj.sisa_piutang or 0))
+
+        if nominal_pembayaran <= Decimal('0'):
             messages.error(request, "Nominal pembayaran harus lebih besar dari Rp 0!")
             return redirect('piutang')
 
-        if nominal_pembayaran > float(piutang_obj.sisa_piutang):
-            messages.error(request, f"Nominal kelebihan! Sisa piutang saat ini adalah Rp {piutang_obj.sisa_piutang:,.0f}")
+        if nominal_pembayaran > sisa_sekarang:
+            messages.error(
+                request,
+                f"Nominal kelebihan! Sisa piutang saat ini adalah Rp {sisa_sekarang:,.0f}".replace(',', '.')
+            )
             return redirect('piutang')
 
-        with transaction.atomic():
-            CicilanPiutang.objects.create(
-                piutang=piutang_obj,
-                nominal_dicicil=nominal_pembayaran,
-                keterangan=keterangan_input
-            )
+        # Parsing tanggal bayar (default ke tanggal hari ini jika kosong)
+        if tanggal_input:
+            try:
+                tgl_bayar = datetime.strptime(tanggal_input, '%Y-%m-%d').date()
+            except ValueError:
+                messages.error(request, "Format tanggal pembayaran tidak valid!")
+                return redirect('piutang')
+        else:
+            tgl_bayar = timezone.now().date()
 
-            piutang_obj.sisa_piutang = float(piutang_obj.sisa_piutang) - nominal_pembayaran
-            
-            if piutang_obj.sisa_piutang == 0:
+        with transaction.atomic():
+            cicilan_kwargs = {
+                'piutang': piutang_obj,
+                'nominal_dicicil': nominal_pembayaran,
+                'keterangan': keterangan_input,
+            }
+
+            # Sesuaikan dengan nama field tanggal pada model CicilanPiutang
+            nama_field_cicilan = {f.name: f for f in CicilanPiutang._meta.get_fields()}
+            for kandidat_field in ('tanggal_bayar', 'tanggal', 'tgl_bayar'):
+                if kandidat_field in nama_field_cicilan:
+                    field_obj = nama_field_cicilan[kandidat_field]
+                    if field_obj.get_internal_type() == 'DateTimeField':
+                        dt_gabung = datetime.combine(tgl_bayar, timezone.localtime(timezone.now()).time())
+                        cicilan_kwargs[kandidat_field] = timezone.make_aware(dt_gabung)
+                    else:
+                        cicilan_kwargs[kandidat_field] = tgl_bayar
+                    break
+
+            CicilanPiutang.objects.create(**cicilan_kwargs)
+
+            sisa_baru = sisa_sekarang - nominal_pembayaran
+            if sisa_baru <= Decimal('0'):
+                sisa_baru = Decimal('0')
                 piutang_obj.status = 'Lunas'
+            piutang_obj.sisa_piutang = sisa_baru
             piutang_obj.save()
 
             order_obj = piutang_obj.order
-            order_obj.sisa_bayar = float(order_obj.sisa_bayar) - nominal_pembayaran
+            sisa_order_baru = Decimal(str(order_obj.sisa_bayar or 0)) - nominal_pembayaran
+            order_obj.sisa_bayar = max(Decimal('0'), sisa_order_baru)
             order_obj.save()
 
-            messages.success(request, f"Berhasil mencatat cicilan sebesar Rp {nominal_pembayaran:,.0f} untuk {piutang_obj.order.customer.nama_customer}")
+            nominal_fmt = f"{nominal_pembayaran:,.0f}".replace(',', '.')
+            messages.success(
+                request,
+                f"Berhasil mencatat cicilan sebesar Rp {nominal_fmt} pada {tgl_bayar.strftime('%d-%m-%Y')} untuk {order_obj.customer.nama_customer}"
+            )
 
     return redirect('piutang')
 
