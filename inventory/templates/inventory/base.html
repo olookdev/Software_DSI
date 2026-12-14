@@ -191,39 +191,35 @@
             </button>
         </div>
         <div class="sidebar-menu">
-            <a href="{% url 'home' %}" class="sidebar-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}">
-                Home
-            </a>
-            <a href="{% url 'list_order' %}" class="sidebar-link {% if request.resolver_match.url_name == 'list_order' %}active{% endif %}">
-                Order
-            </a>
-            <a href="{% url 'list_stok' %}" class="sidebar-link {% if request.resolver_match.url_name == 'list_stok' %}active{% endif %}">
-                Stok
-            </a>
-            <a href="{% url 'data_customer' %}" class="sidebar-link {% if request.resolver_match.url_name == 'data_customer' %}active{% endif %}">
-                Data Customer
-            </a>
-            <a href="{% url 'data_suplier' %}" class="sidebar-link {% if request.resolver_match.url_name == 'data_suplier' %}active{% endif %}">
-                Data Suplier
-            </a>            
-            <a href="{% url 'daftar_harga' %}" class="sidebar-link {% if request.resolver_match.url_name == 'daftar_harga' %}active{% endif %}">
-                Daftar Harga
-            </a>
-            <a href="{% url 'hutang' %}" class="sidebar-link {% if request.resolver_match.url_name == 'hutang' %}active{% endif %}">
-                Hutang
-            </a>
-            <a href="{% url 'piutang' %}" class="sidebar-link {% if request.resolver_match.url_name == 'piutang' %}active{% endif %}">
-                Piutang
-            </a>
-            <a href="{% url 'transaksi' %}" class="sidebar-link {% if request.resolver_match.url_name == 'transaksi' %}active{% endif %}">PettyCash</a>
-            {% if is_superadmin %}
-                <div class="text-muted small px-3 mb-1">Keuangan & Laporan</div>
-                {# Nanti tautan Pembukuan, Laba Rugi, Neraca, Cashflow ditaruh di sini #}
+            {% if is_masteradmin %}
+                <a href="#" class="sidebar-link">Dashboard</a>
+                <a href="{% url 'home' %}" class="sidebar-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}">Home</a>
+                <a href="{% url 'list_order' %}" class="sidebar-link {% if request.resolver_match.url_name == 'list_order' %}active{% endif %}">Order</a>
+                <a href="{% url 'list_stok' %}" class="sidebar-link {% if request.resolver_match.url_name == 'list_stok' %}active{% endif %}">Stok</a>
+                <a href="{% url 'data_customer' %}" class="sidebar-link {% if request.resolver_match.url_name == 'data_customer' %}active{% endif %}">Data Customer</a>
+                <a href="{% url 'data_suplier' %}" class="sidebar-link {% if request.resolver_match.url_name == 'data_suplier' %}active{% endif %}">Data Supplier</a>
+                <a href="{% url 'daftar_harga' %}" class="sidebar-link {% if request.resolver_match.url_name == 'daftar_harga' %}active{% endif %}">Daftar Harga</a>
+                <a href="{% url 'hutang' %}" class="sidebar-link {% if request.resolver_match.url_name == 'hutang' %}active{% endif %}">Hutang</a>
+                <a href="{% url 'piutang' %}" class="sidebar-link {% if request.resolver_match.url_name == 'piutang' %}active{% endif %}">Piutang</a>
+                <a href="{% url 'transaksi' %}" class="sidebar-link {% if request.resolver_match.url_name == 'transaksi' %}active{% endif %}">Pety Cash</a>
+                <a href="#" class="sidebar-link">Keuangan</a>
+
+            {% elif is_pure_superadmin %}
+                <a href="#" class="sidebar-link">Dashboard</a>
+                <a href="{% url 'transaksi' %}" class="sidebar-link {% if request.resolver_match.url_name == 'transaksi' %}active{% endif %}">Pety Cash</a>
+                <a href="#" class="sidebar-link">Keuangan</a>
+
+            {% elif is_admin %}
+                <a href="{% url 'home' %}" class="sidebar-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}">Home</a>
+                <a href="{% url 'list_order' %}" class="sidebar-link {% if request.resolver_match.url_name == 'list_order' %}active{% endif %}">Order</a>
+                <a href="{% url 'list_stok' %}" class="sidebar-link {% if request.resolver_match.url_name == 'list_stok' %}active{% endif %}">Stok</a>
+                <a href="{% url 'data_customer' %}" class="sidebar-link {% if request.resolver_match.url_name == 'data_customer' %}active{% endif %}">Data Customer</a>
+                <a href="{% url 'data_suplier' %}" class="sidebar-link {% if request.resolver_match.url_name == 'data_suplier' %}active{% endif %}">Data Supplier</a>
+                <a href="{% url 'daftar_harga' %}" class="sidebar-link {% if request.resolver_match.url_name == 'daftar_harga' %}active{% endif %}">Daftar Harga</a>
+                <a href="{% url 'hutang' %}" class="sidebar-link {% if request.resolver_match.url_name == 'hutang' %}active{% endif %}">Hutang</a>
+                <a href="{% url 'piutang' %}" class="sidebar-link {% if request.resolver_match.url_name == 'piutang' %}active{% endif %}">Piutang</a>
+                <a href="{% url 'transaksi' %}" class="sidebar-link {% if request.resolver_match.url_name == 'transaksi' %}active{% endif %}">Pety Cash</a>
             {% endif %}
-            <div style="margin-top: 50px;">
-                <hr>
-                <a href="#" class="sidebar-link text-muted">Export To Excel</a>
-            </div>
         </div>
     </nav>
 
