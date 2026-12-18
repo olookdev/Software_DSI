@@ -1593,39 +1593,55 @@ def home(request):
         arus_utama = h.arus_stok
         if not arus_utama:
             continue
-            
+
         target_tanggal = arus_utama.tenggat_pembayaran or arus_utama.tanggal
-        
+
         if target_tanggal:
             tgl_str = target_tanggal.strftime('%Y-%m-%d')
         else:
             continue
-            
+
         supplier_nama = arus_utama.suplier.nama_suplier if arus_utama.suplier else "Supplier"
-        
+
         if arus_utama.no_invoice:
             if arus_utama.no_invoice in invoice_terproses:
                 continue
-                
+
             invoice_terproses.add(arus_utama.no_invoice)
-            
+
             semua_hutang_nota = Hutang.objects.filter(arus_stok__no_invoice=arus_utama.no_invoice)
-            total_sisa_nota = sum(item.sisa_hutang for item in semua_hutang_nota)
-            
+            semua_arus_nota = ArusStok.objects.filter(
+                jenis_arus='Pembelian',
+                no_invoice=arus_utama.no_invoice
+            )
+            total_nominal_nota = sum(
+                (Decimal(str(item.qty_arus or 0)) * Decimal(str(item.harga_satuan or 0)))
+                for item in semua_arus_nota
+            )
+            total_sisa_nota = sum(Decimal(str(item.sisa_hutang or 0)) for item in semua_hutang_nota)
+
             status_nota = 'Lunas' if all(item.status == 'Lunas' for item in semua_hutang_nota) else 'Belum Lunas'
-            keterangan_tampil = f"Inv: {arus_utama.no_invoice} | Sisa: Rp {total_sisa_nota:,.0f}".replace(',', '.')
-        
+            total_fmt = f"Rp {total_nominal_nota:,.0f}".replace(',', '.')
+            sisa_fmt = f"Rp {total_sisa_nota:,.0f}".replace(',', '.')
+            keterangan_tampil = f"Inv: {arus_utama.no_invoice} | Total: {total_fmt} | Sisa: {sisa_fmt}"
+
         else:
             status_nota = h.status
-            keterangan_tampil = f"Sisa: Rp {h.sisa_hutang:,.0f} | Nota: {arus_utama.keterangan_arus or '-'}"
+            total_nominal_satuan = (
+                Decimal(str(arus_utama.qty_arus or 0)) * Decimal(str(arus_utama.harga_satuan or 0))
+            )
+            sisa_satuan = Decimal(str(h.sisa_hutang or 0))
+            total_fmt = f"Rp {total_nominal_satuan:,.0f}".replace(',', '.')
+            sisa_fmt = f"Rp {sisa_satuan:,.0f}".replace(',', '.')
+            keterangan_tampil = f"Total: {total_fmt} | Sisa: {sisa_fmt} | Nota: {arus_utama.keterangan_arus or '-'}"
 
         if tgl_str not in events_data:
             events_data[tgl_str] = []
-            
+
         events_data[tgl_str].append({
             'id': h.id,
             'tipe': 'debt',
-            'status_bayar': status_nota, 
+            'status_bayar': status_nota,
             'judul': f"Bayar Hutang: {supplier_nama}",
             'detail': keterangan_tampil
         })
